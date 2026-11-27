@@ -344,3 +344,92 @@ html {
     font-size: 28px;
   }
 }
+
+/* =========================
+   Benefits Section
+========================= */
+
+.tradex-benefits {
+  background-color: var(--background-color);
+  padding: 45px 5%;
+  min-height: 250px;
+}
+
+.benefits-heading {
+  color: var(--text-color);
+  font-size: 25px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+
+/* Benefit Card */
+
+.benefit-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 22px;
+  min-height: 140px;
+  height: 100%;
+  transition: transform 0.3s ease,
+              box-shadow 0.3s ease,
+              border-color 0.3s ease;
+}
+
+/* Card Hover Effect */
+
+.benefit-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--primary-color);
+  box-shadow: 0 8px 24px rgba(14, 23, 41, 0.07);
+}
+
+/* Card Number */
+
+.benefit-number {
+  display: inline-block;
+  color: #047b6d;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* Card Heading */
+
+.benefit-card h3 {
+  color: var(--text-color);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* Card Description */
+
+.benefit-card p {
+  color: var(--muted-color);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+/* Responsive Benefits Section */
+
+@media (max-width: 991px) {
+  .tradex-benefits {
+    padding: 35px 4%;
+  }
+}
+
+@media (max-width: 576px) {
+  .tradex-benefits {
+    padding: 30px 3%;
+  }
+
+  .benefits-heading {
+    font-size: 22px;
+  }
+
+  .benefit-card {
+    padding: 20px;
+  }
+}
