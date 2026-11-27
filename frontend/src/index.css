@@ -25,3 +25,127 @@ body {
 a {
   text-decoration: none;
 }
+
+/* TradeX Design Colors */
+
+:root {
+  --primary-color: #059482;
+  --dark-color: #0e1729;
+  --secondary-dark: #142138;
+  --background-color: #f5f7fa;
+  --text-color: #1a2433;
+  --muted-color: #6b788a;
+  --border-color: #e0e5ed;
+}
+
+body {
+  font-family: "Inter", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Navbar */
+
+.tradex-navbar {
+  background-color: #ffffff;
+  min-height: 82px;
+  padding: 14px 5%;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* TradeX Logo */
+
+.tradex-logo {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--dark-color);
+  letter-spacing: -0.5px;
+}
+
+.tradex-logo:hover {
+  color: var(--dark-color);
+}
+
+.brand-icon {
+  font-size: 24px;
+}
+
+/* Navigation Links */
+
+.tradex-navbar .navbar-nav {
+  gap: 12px;
+}
+
+.tradex-navbar .nav-link {
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.tradex-navbar .nav-link:hover {
+  color: var(--primary-color);
+}
+
+/* Login Button */
+
+.tradex-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color);
+  text-decoration: none;
+  border-radius: 9px;
+}
+
+.tradex-login-btn:hover {
+  background-color: var(--background-color);
+  color: var(--primary-color);
+}
+
+/* Get Started Button */
+
+.tradex-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 130px;
+  height: 44px;
+  background-color: #047b6d;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.tradex-start-btn:hover {
+  background-color: #03695d;
+  color: #ffffff;
+}
+
+/* Responsive Navbar */
+
+@media (max-width: 991px) {
+  .tradex-navbar {
+    padding: 14px 3%;
+  }
+
+  .tradex-navbar .navbar-nav {
+    gap: 8px;
+    padding-top: 20px;
+    padding-bottom: 10px;
+  }
+
+  .tradex-login-btn,
+  .tradex-start-btn {
+    width: 100%;
+  }
+}
