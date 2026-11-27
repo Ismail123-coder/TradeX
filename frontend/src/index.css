@@ -149,3 +149,198 @@ html {
     width: 100%;
   }
 }
+
+/* =========================
+   Hero Section
+========================= */
+
+.tradex-hero {
+  background-color: var(--dark-color);
+  min-height: 440px;
+  padding: 60px 5%;
+  display: flex;
+  align-items: center;
+}
+
+.hero-content {
+  max-width: 620px;
+}
+
+.hero-tagline {
+  color: #5ce3c9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  margin-bottom: 16px;
+}
+
+.hero-heading {
+  color: #ffffff;
+  font-size: clamp(32px, 3.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.hero-description {
+  color: #c7d4e3;
+  font-size: 16px;
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+
+/* Hero Buttons */
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.hero-primary-btn,
+.hero-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 25px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hero-primary-btn {
+  background-color: #047b6d;
+  min-width: 170px;
+}
+
+.hero-primary-btn:hover {
+  background-color: #03695d;
+  color: #ffffff;
+}
+
+.hero-secondary-btn {
+  background-color: var(--secondary-dark);
+  min-width: 180px;
+}
+
+.hero-secondary-btn:hover {
+  background-color: #23334f;
+  color: #ffffff;
+}
+
+.hero-disclaimer {
+  color: #adbfd1;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+/* =========================
+   Market Preview
+========================= */
+
+.market-preview {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 25px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 300px;
+  margin: auto;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+}
+
+.market-label {
+  color: var(--muted-color);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.market-name {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.market-price {
+  color: var(--text-color);
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.market-change {
+  color: #047b6d;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.market-chart {
+  background-color: #f2f7fa;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.market-chart p {
+  color: var(--muted-color);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.market-disclaimer {
+  color: var(--muted-color);
+  font-size: 11px;
+  margin-bottom: 0;
+}
+
+/* =========================
+   Responsive Hero Section
+========================= */
+
+@media (max-width: 991px) {
+  .tradex-hero {
+    padding: 50px 4%;
+  }
+
+  .market-preview {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 576px) {
+  .tradex-hero {
+    padding: 40px 3%;
+  }
+
+  .hero-heading {
+    font-size: 32px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .hero-primary-btn,
+  .hero-secondary-btn {
+    width: 100%;
+  }
+
+  .market-preview {
+    padding: 20px;
+  }
+
+  .market-price {
+    font-size: 28px;
+  }
+}
