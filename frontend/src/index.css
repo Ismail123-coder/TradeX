@@ -433,3 +433,47 @@ html {
     padding: 20px;
   }
 }
+
+/* =========================
+   Risk Disclosure Section
+========================= */
+
+.tradex-risk-disclosure {
+  background-color: #e5f0ff;
+  padding: 30px 5%;
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+}
+
+.risk-heading {
+  color: #2b63d4;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.risk-description {
+  color: var(--text-color);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 0;
+}
+
+/* Responsive Risk Disclosure */
+
+@media (max-width: 991px) {
+  .tradex-risk-disclosure {
+    padding: 25px 4%;
+  }
+}
+
+@media (max-width: 576px) {
+  .tradex-risk-disclosure {
+    padding: 25px 3%;
+  }
+
+  .risk-description {
+    font-size: 12px;
+  }
+}

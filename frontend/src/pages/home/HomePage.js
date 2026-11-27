@@ -2,6 +2,7 @@ import React from "react";
 import Navbar from "../../components/Navbar";
 import Hero from "./Hero";
 import Benefits from "./Benefits";
+import RiskDisclosure from "./RiskDisclosure";
 
 function HomePage() {
   return (
@@ -9,6 +10,7 @@ function HomePage() {
       <Navbar />
       <Hero />
       <Benefits />
+      <RiskDisclosure />
     </>
   );
 }
