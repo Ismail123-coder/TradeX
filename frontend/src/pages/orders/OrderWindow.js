@@ -6,8 +6,9 @@ import {
 } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import stocks from "../market/stockData";
+import { availableBalance as virtualBalance } from "../funds/fundsData";
 
-const virtualBalance = 1000000;
+
 
 const formatCurrency = (value) =>
   value.toLocaleString("en-IN", {

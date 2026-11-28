@@ -1,16 +1,17 @@
 import React from "react";
+import fundsData, { availableBalance } from "../funds/fundsData";
 
 const portfolioData = [
   {
     title: "PORTFOLIO VALUE",
-    value: 1000000,
-    description: "Total simulated account equity",
+    value: fundsData.initialBalance,
+    description: "Initial simulated account equity",
     highlight: true,
   },
   {
     title: "AVAILABLE VIRTUAL FUNDS",
-    value: 1000000,
-    description: "Starting virtual balance",
+    value: availableBalance,
+    description: "Available for paper trading",
   },
   {
     title: "DAY'S P&L",
@@ -19,8 +20,8 @@ const portfolioData = [
   },
   {
     title: "INVESTED VALUE",
-    value: 0,
-    description: "Across 0 holdings",
+    value: fundsData.utilizedFunds,
+    description: "Demo invested capital",
   },
 ];
 

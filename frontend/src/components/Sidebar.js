@@ -28,7 +28,12 @@ const menuItems = [
   path: "/holdings",
   ready: true,
 },
-  { name: "Funds", icon: "fa-indian-rupee-sign", path: "/funds" },
+  {
+  name: "Funds",
+  icon: "fa-indian-rupee-sign",
+  path: "/funds",
+  ready: true,
+},
   { name: "Transactions", icon: "fa-clock-rotate-left", path: "/transactions" },
 ];
 

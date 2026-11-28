@@ -15,6 +15,7 @@ import OrderWindow from "./pages/orders/OrderWindow";
 import Orders from "./pages/orders/Orders";
 import Holdings from "./pages/holdings/Holdings";
 import Positions from "./pages/positions/Positions";
+import Funds from "./pages/funds/Funds";
 function App() {
   const [watchlist, setWatchlist] = useState([
     "RELIANCE",
@@ -91,6 +92,9 @@ function App() {
         <Route
           path="/holdings/positions"
           element={<Positions />}
+        />
+        <Route path="/funds" 
+        element={<Funds />} 
         />
       </Routes>
     </BrowserRouter>
