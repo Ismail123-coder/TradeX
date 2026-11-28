@@ -103,7 +103,7 @@ const Signup = async (req, res) => {
       },
       {
         upsert: true,
-        new: true,
+       new: true,
         runValidators: true,
       }
     );
@@ -171,7 +171,7 @@ const VerifyOTP = async (req, res) => {
           otpAttempts: "",
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!user) {
@@ -224,7 +224,7 @@ const ResendOTP = async (req, res) => {
         },
       },
       { $set: otpData },
-      { new: true }
+      {returnDocument: "after" }
     );
 
     if (!user) {

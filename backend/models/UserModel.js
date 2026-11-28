@@ -54,6 +54,37 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    resetChallenge: {
+  type: String,
+  select: false,
+},
+
+resetOtpHash: {
+  type: String,
+  select: false,
+},
+
+resetOtpExpiresAt: {
+  type: Date,
+  select: false,
+},
+
+resetOtpSentAt: {
+  type: Date,
+  select: false,
+},
+
+resetOtpAttempts: {
+  type: Number,
+  default: 0,
+  select: false,
+},
+
+sessionVersion: {
+  type: Number,
+  default: 0,
+},
+
     virtualBalancePaise: {
       type: Number,
       default: 0,

@@ -2,6 +2,10 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const mongoose = require("mongoose");
+const session = require("express-session");
+const { MongoStore } = require("connect-mongo");
+
 const connectDB = require("./config/db");
 const authRoute = require("./routes/AuthRoute");
 const User = require("./models/UserModel");
@@ -18,8 +22,6 @@ app.use(
 
 app.use(express.json());
 
-app.use("/api/auth", authRoute);
-
 app.get("/", (req, res) => {
   res.send("TradeX Backend is running");
 });
@@ -33,12 +35,61 @@ app.get("/api/health", (req, res) => {
 
 const startServer = async () => {
   try {
+    if (!process.env.SESSION_SECRET ||
+        process.env.SESSION_SECRET.length < 32) {
+      throw new Error("A strong SESSION_SECRET is required");
+    }
+
     await connectDB();
     await User.init();
+
+    app.use(
+      session({
+        name: "tradex.sid",
+
+        secret: process.env.SESSION_SECRET,
+
+        resave: false,
+        saveUninitialized: false,
+
+        store: MongoStore.create({
+          client: mongoose.connection.getClient(),
+          dbName: mongoose.connection.name,
+          collectionName: "sessions",
+        }),
+
+        cookie: {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 8 * 60 * 60 * 1000,
+        },
+      })
+    );
+
+    app.use("/api/auth", (req, res, next) => {
+      res.set("Cache-Control", "no-store");
+
+      if (
+        req.method === "POST" &&
+        req.headers.origin &&
+        req.headers.origin !== process.env.FRONTEND_URL
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "Origin not allowed",
+        });
+      }
+
+      next();
+    });
+
+    app.use("/api/auth", authRoute);
 
     app.listen(PORT, () => {
       console.log(`Server is listening on port ${PORT}`);
     });
+
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);
