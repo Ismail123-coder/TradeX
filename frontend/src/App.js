@@ -8,6 +8,7 @@ import VerifyOTP from "./pages/verification/VerifyOTP";
 import ForgotPassword from "./pages/forgotpassword/ForgotPassword";
 import ResetPassword from "./pages/forgotpassword/ResetPassword";
 import Dashboard from "./pages/dashboard/Dashboard";
+import Markets from "./pages/market/Markets";
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/market" element={<Markets />} />
       </Routes>
     </BrowserRouter>
   );

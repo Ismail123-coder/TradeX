@@ -3,7 +3,12 @@ import { NavLink } from "react-router-dom";
 
 const menuItems = [
   { name: "Dashboard", icon: "fa-table-cells-large", path: "/dashboard", ready: true },
-  { name: "Markets", icon: "fa-chart-line", path: "/market" },
+  {
+  name: "Markets",
+  icon: "fa-chart-line",
+  path: "/market",
+  ready: true,
+},
   { name: "Watchlist", icon: "fa-star", path: "/watchlist" },
   { name: "AI Predictions", icon: "fa-wand-magic-sparkles", path: "/predictions" },
   { name: "Orders", icon: "fa-right-left", path: "/orders" },
