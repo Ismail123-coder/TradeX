@@ -28,6 +28,32 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    otpChallenge: {
+      type: String,
+      select: false,
+    },
+
+    otpHash: {
+      type: String,
+      select: false,
+    },
+
+    otpExpiresAt: {
+      type: Date,
+      select: false,
+    },
+
+    otpSentAt: {
+      type: Date,
+      select: false,
+    },
+
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
     virtualBalancePaise: {
       type: Number,
       default: 0,
