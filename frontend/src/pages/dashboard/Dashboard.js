@@ -3,6 +3,7 @@ import Sidebar from "../../components/Sidebar";
 import Topbar from "../../components/Topbar";
 import PortfolioOverview from "./PortfolioOverview";
 import MarketOverview from "./MarketOverview";
+import WatchlistPreview from "./WatchlistPreview";
 
 function Dashboard() {
   return (
@@ -13,7 +14,6 @@ function Dashboard() {
         <Topbar />
 
         <main className="dashboard-content">
-
           <h2 className="dashboard-heading">
             Welcome, Trader
           </h2>
@@ -37,8 +37,11 @@ function Dashboard() {
             <div className="col-xl-7">
               <MarketOverview />
             </div>
-          </div>
 
+            <div className="col-xl-5">
+              <WatchlistPreview />
+            </div>
+          </div>
         </main>
       </div>
     </div>

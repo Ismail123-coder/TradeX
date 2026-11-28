@@ -1272,3 +1272,10 @@ a.sidebar-link:hover {
 .negative {
   color: #a65e4a;
 }
+
+/* Watchlist Preview */
+
+.watchlist-preview .market-index-row {
+  min-height: 36px;
+  padding: 8px 12px;
+}
