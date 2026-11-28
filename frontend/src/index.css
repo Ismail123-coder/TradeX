@@ -1328,3 +1328,56 @@ a.sidebar-link:hover {
   background-color: #f3e7d8;
   color: #8a5a2b;
 }
+
+/* AI Prediction Preview */
+
+.ai-preview {
+  min-height: 240px;
+}
+
+.ai-preview i {
+  color: #8a8478;
+}
+
+.ai-disclaimer {
+  display: inline-block;
+  background-color: #f4efe8;
+  color: #6f5a3d;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Forecast Duration */
+
+.ai-horizon {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ai-horizon button {
+  flex: 1;
+  background-color: #ffffff;
+  color: #8a8478;
+  border: 1px solid #e7ded2;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ai-horizon button.active {
+  background-color: #2a2d33;
+  border-color: #2a2d33;
+  color: #ffffff;
+}
+
+/* Predicted Price */
+
+.ai-price {
+  color: #2f2a24;
+  font-size: 26px;
+  font-weight: 700;
+}
