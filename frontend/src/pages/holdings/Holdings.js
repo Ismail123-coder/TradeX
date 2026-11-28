@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import holdings from "./holdingsData";
 import PortfolioTabs from "../../components/PortfolioTabs";
+import PortfolioAnalysis from "./PortfolioAnalysis";
 
 const formatCurrency = (value) =>
     value.toLocaleString("en-IN", {
@@ -171,6 +172,11 @@ function Holdings() {
                     </table>
                 </div>
             </section>
+            <PortfolioAnalysis
+                holdings={holdings}
+                totalInvested={totalInvested}
+                totalCurrentValue={totalCurrentValue}
+            />
         </DashboardLayout>
     );
 }
