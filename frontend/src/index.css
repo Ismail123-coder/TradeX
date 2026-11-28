@@ -1045,3 +1045,113 @@ a.sidebar-link:hover {
     padding: 20px;
   }
 }
+
+/* =========================
+   Dashboard Topbar
+========================= */
+
+.dashboard-topbar {
+  min-height: 68px;
+  background-color: #fdfbf7;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Stock Search */
+
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #f1e8df;
+  border-radius: 9px;
+  padding: 10px 14px;
+  width: 330px;
+  max-width: 100%;
+  color: #8a8478;
+}
+
+.topbar-search input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  color: #2f2a24;
+}
+
+.topbar-search input::placeholder {
+  color: #8a8478;
+}
+
+.topbar-search:focus-within {
+  outline: 2px solid #8a5a2b;
+}
+
+.topbar-search input:focus {
+  outline: none;
+}
+
+/* Right Section */
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.exchange-label {
+  color: #2f2a24;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.market-status {
+  background-color: #f3e7d8;
+  color: #8a5a2b;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 20px;
+}
+
+/* User Profile */
+
+.topbar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #f1e8df;
+  color: #2f2a24;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.topbar-profile i {
+  font-size: 20px;
+}
+
+/* Dashboard Workspace */
+
+.dashboard-workspace {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .dashboard-topbar {
+    padding: 15px;
+  }
+
+  .topbar-search {
+    width: 100%;
+  }
+}
