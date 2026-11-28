@@ -16,7 +16,12 @@ const menuItems = [
   ready: true,
 },
   { name: "AI Predictions", icon: "fa-wand-magic-sparkles", path: "/predictions" },
-  { name: "Orders", icon: "fa-right-left", path: "/orders" },
+ {
+  name: "Orders",
+  icon: "fa-right-left",
+  path: "/orders",
+  ready: true,
+},
   { name: "Holdings & Positions", icon: "fa-briefcase", path: "/holdings" },
   { name: "Funds", icon: "fa-indian-rupee-sign", path: "/funds" },
   { name: "Transactions", icon: "fa-clock-rotate-left", path: "/transactions" },

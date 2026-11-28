@@ -1560,3 +1560,20 @@ a.sidebar-link:hover {
   font-size: 13px;
   color: #2f2a24;
 }
+
+/* Orders Page */
+
+.order-status.cancelled,
+.order-status.rejected {
+  background-color: #fce8eb;
+  color: #b3443f;
+}
+
+.order-status.partially-filled {
+  background-color: #f3e7d8;
+  color: #8a5a2b;
+}
+
+.order-state-note {
+  min-height: auto;
+}

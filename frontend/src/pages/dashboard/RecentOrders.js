@@ -1,10 +1,6 @@
 import React from "react";
+import orders from "../orders/orderData";
 
-const orders = [
-  { id: 1, symbol: "TATA MOTORS", side: "BUY", quantity: 5, status: "Filled" },
-  { id: 2, symbol: "INFY", side: "SELL", quantity: 2, status: "Open" },
-  { id: 3, symbol: "ITC", side: "BUY", quantity: 10, status: "Pending" },
-];
 
 function RecentOrders() {
   return (
@@ -29,7 +25,7 @@ function RecentOrders() {
           </thead>
 
           <tbody>
-            {orders.map(({ id, symbol, side, quantity, status }) => (
+           {orders.slice(0, 3).map(({ id, symbol, side, quantity, status }) => (
               <tr key={id}>
                 <td className="fw-semibold">{symbol}</td>
 
