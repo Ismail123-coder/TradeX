@@ -22,7 +22,12 @@ const menuItems = [
   path: "/orders",
   ready: true,
 },
-  { name: "Holdings & Positions", icon: "fa-briefcase", path: "/holdings" },
+  {
+  name: "Holdings & Positions",
+  icon: "fa-briefcase",
+  path: "/holdings",
+  ready: true,
+},
   { name: "Funds", icon: "fa-indian-rupee-sign", path: "/funds" },
   { name: "Transactions", icon: "fa-clock-rotate-left", path: "/transactions" },
 ];
