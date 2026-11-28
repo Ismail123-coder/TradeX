@@ -913,7 +913,7 @@ html {
 .dashboard-layout {
   display: flex;
   min-height: 100vh;
-  background-color: var(--background-color);
+  background-color: #f7f2ec;
 }
 
 .dashboard-content {
@@ -1154,4 +1154,64 @@ a.sidebar-link:hover {
   .topbar-search {
     width: 100%;
   }
+}
+
+/* Portfolio Overview */
+
+.portfolio-card {
+  background-color: #fffdf9;
+  border: 1px solid #e7ded2;
+  border-radius: 14px;
+  padding: 18px;
+  min-height: 120px;
+  height: 100%;
+}
+
+.portfolio-label {
+  color: #8a8478;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.portfolio-card h3 {
+  color: #2f2a24;
+  font-size: 23px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.portfolio-card .portfolio-highlight {
+  color: #7a8b5f;
+}
+
+.portfolio-description {
+  color: #8a8478;
+  font-size: 12px;
+  margin-bottom: 0;
+}
+
+/* Dashboard Heading */
+
+.dashboard-heading {
+  color: #2f2a24;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.dashboard-subtitle {
+  color: #8a8478;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+/* Paper Trading Banner */
+
+.paper-trading-banner {
+  background-color: #f3e7d8;
+  color: #8a5a2b;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 20px;
 }

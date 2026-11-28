@@ -1,6 +1,7 @@
 import React from "react";
 import Sidebar from "../../components/Sidebar";
 import Topbar from "../../components/Topbar";
+import PortfolioOverview from "./PortfolioOverview";
 
 function Dashboard() {
   return (
@@ -11,11 +12,23 @@ function Dashboard() {
         <Topbar />
 
         <main className="dashboard-content">
-          <h2>Dashboard</h2>
 
-          <p className="text-muted">
-            Welcome to your TradeX trading workspace.
+          <h2 className="dashboard-heading">
+            Welcome, Trader
+          </h2>
+
+          <p className="dashboard-subtitle">
+            Your market overview at a glance.
           </p>
+
+          <div className="paper-trading-banner">
+            <i className="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
+            Paper trading is enabled. All balances and orders
+            are simulated.
+          </div>
+
+          <PortfolioOverview />
+
         </main>
       </div>
     </div>
