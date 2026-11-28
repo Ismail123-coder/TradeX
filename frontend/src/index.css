@@ -907,3 +907,141 @@ html {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Dashboard Layout */
+
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--background-color);
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  padding: 28px;
+}
+
+/* Sidebar */
+
+.tradex-sidebar {
+  width: 218px;
+  flex-shrink: 0;
+  background-color: #171a1f;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  display: block;
+  color: #f7f2ec;
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  margin: 10px 0 28px;
+}
+
+.sidebar-logo span {
+  color: #f4c7a0;
+}
+
+.sidebar-logo:hover {
+  color: #f7f2ec;
+}
+
+.sidebar-label {
+  color: #a8a29e;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* Navigation */
+
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 10px 12px;
+  color: #d7d0c7;
+  font-size: 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.sidebar-link i {
+  width: 16px;
+  text-align: center;
+  color: #a8a29e;
+  font-size: 14px;
+}
+
+.sidebar-link.active,
+a.sidebar-link:hover {
+  background-color: #2a2d33;
+  color: #f7f2ec;
+}
+
+.sidebar-link.active i {
+  color: #f4c7a0;
+}
+
+.sidebar-disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Paper Trading Information */
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 30px;
+}
+
+.sidebar-bottom h6 {
+  color: #f4c7a0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sidebar-bottom p {
+  color: #a8a29e;
+  font-size: 11px;
+  margin-bottom: 0;
+}
+
+/* Responsive Dashboard */
+
+@media (max-width: 768px) {
+  .dashboard-layout {
+    flex-direction: column;
+  }
+
+  .tradex-sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+  }
+
+  .sidebar-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-content {
+    padding: 20px;
+  }
+}
