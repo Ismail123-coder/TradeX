@@ -3,14 +3,20 @@ import Navbar from "../../components/Navbar";
 import Hero from "./Hero";
 import Benefits from "./Benefits";
 import RiskDisclosure from "./RiskDisclosure";
+import Footer from "../../components/Footer";
 
 function HomePage() {
   return (
     <>
       <Navbar />
-      <Hero />
-      <Benefits />
-      <RiskDisclosure />
+
+      <main>
+        <Hero />
+        <Benefits />
+        <RiskDisclosure />
+      </main>
+
+      <Footer />
     </>
   );
 }
