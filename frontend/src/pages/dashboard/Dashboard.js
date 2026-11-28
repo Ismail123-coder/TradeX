@@ -4,6 +4,7 @@ import Topbar from "../../components/Topbar";
 import PortfolioOverview from "./PortfolioOverview";
 import MarketOverview from "./MarketOverview";
 import WatchlistPreview from "./WatchlistPreview";
+import RecentOrders from "./RecentOrders";
 
 function Dashboard() {
   return (
@@ -14,6 +15,7 @@ function Dashboard() {
         <Topbar />
 
         <main className="dashboard-content">
+
           <h2 className="dashboard-heading">
             Welcome, Trader
           </h2>
@@ -42,6 +44,13 @@ function Dashboard() {
               <WatchlistPreview />
             </div>
           </div>
+
+          <div className="row g-3">
+            <div className="col-xl-7">
+              <RecentOrders />
+            </div>
+          </div>
+
         </main>
       </div>
     </div>

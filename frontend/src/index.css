@@ -1279,3 +1279,52 @@ a.sidebar-link:hover {
   min-height: 36px;
   padding: 8px 12px;
 }
+
+/* Recent Orders */
+
+.recent-orders {
+  min-height: 240px;
+}
+
+.orders-table {
+  font-size: 12px;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+
+.orders-table th {
+  --bs-table-bg: transparent;
+  color: #8a8478;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.orders-table td {
+  padding: 10px 12px;
+  color: #1a2433;
+  white-space: nowrap;
+}
+
+/* Order Status */
+
+.order-status {
+  display: inline-block;
+  min-width: 64px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.order-status.filled {
+  background-color: #e7efd8;
+  color: #52643c;
+}
+
+.order-status.open,
+.order-status.pending {
+  background-color: #f3e7d8;
+  color: #8a5a2b;
+}
