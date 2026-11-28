@@ -813,3 +813,78 @@ html {
     padding: 35px 5%;
   }
 }
+
+/* =========================
+   Signup Page
+========================= */
+
+.signup-page .auth-form-panel {
+  padding-top: 52px;
+  padding-bottom: 40px;
+}
+
+.signup-page .auth-form-group {
+  margin-bottom: 14px;
+}
+
+.signup-page .auth-input {
+  height: 44px;
+}
+
+.signup-page .auth-heading {
+  font-size: 28px;
+}
+
+.signup-page .auth-description {
+  margin-bottom: 20px;
+}
+
+/* Password Hint */
+
+.signup-password-hint {
+  display: block;
+  color: var(--muted-color);
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+/* Terms and Privacy */
+
+.signup-terms {
+  margin-top: 18px;
+  margin-bottom: 20px;
+}
+
+.signup-terms label {
+  font-size: 12px;
+  color: var(--text-color);
+  line-height: 1.7;
+}
+
+.signup-terms .form-check-input {
+  cursor: pointer;
+}
+
+.signup-terms .form-check-input:checked {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.signup-terms .form-check-input:focus {
+  box-shadow: 0 0 0 3px rgba(5, 148, 130, 0.1);
+  border-color: var(--primary-color);
+}
+
+/* Responsive Signup Page */
+
+@media (max-width: 991px) {
+  .signup-page .auth-form-panel {
+    padding: 40px 6%;
+  }
+}
+
+@media (max-width: 576px) {
+  .signup-page .auth-heading {
+    font-size: 24px;
+  }
+}
