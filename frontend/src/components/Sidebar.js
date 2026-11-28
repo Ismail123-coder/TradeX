@@ -34,7 +34,12 @@ const menuItems = [
   path: "/funds",
   ready: true,
 },
-  { name: "Transactions", icon: "fa-clock-rotate-left", path: "/transactions" },
+  {
+  name: "Transactions",
+  icon: "fa-clock-rotate-left",
+  path: "/transactions",
+  ready: true,
+},
 ];
 
 function Sidebar() {
