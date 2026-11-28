@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-function AIPredictionPreview() {
+function AIPredictionPreview({ symbol = "RELIANCE" }) {
   const [horizon, setHorizon] = useState(1);
 
   return (
@@ -21,7 +21,7 @@ function AIPredictionPreview() {
       </span>
 
       <p className="dashboard-card-subtitle mt-3">
-        RELIANCE · {horizon} trading {horizon === 1 ? "day" : "days"}
+        {symbol} · {horizon} trading {horizon === 1 ? "day" : "days"}
       </p>
 
       <div className="ai-horizon">

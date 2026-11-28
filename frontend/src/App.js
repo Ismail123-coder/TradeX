@@ -10,6 +10,7 @@ import ResetPassword from "./pages/forgotpassword/ResetPassword";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Markets from "./pages/market/Markets";
 import Watchlist from "./pages/watchlist/Watchlist";
+import StockDetails from "./pages/market/StockDetails";
 
 function App() {
   const [watchlist, setWatchlist] = useState([
@@ -46,6 +47,17 @@ function App() {
           path="/market"
           element={
             <Markets
+              watchlist={watchlist}
+              onToggleWatchlist={toggleWatchlist}
+            />
+          }
+        />
+
+
+        <Route
+          path="/market/:symbol"
+          element={
+            <StockDetails
               watchlist={watchlist}
               onToggleWatchlist={toggleWatchlist}
             />
