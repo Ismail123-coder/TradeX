@@ -122,15 +122,12 @@ function Login() {
                             </div>
 
                             {/* Forgot Password */}
-                            <button
-                                type="button"
+                            <Link
+                                to="/forgot-password"
                                 className="auth-link auth-forgot"
-                                onClick={() =>
-                                    setMessage("Password recovery is coming soon.")
-                                }
                             >
                                 Forgot password?
-                            </button>
+                            </Link>
 
                             {/* Submit Button */}
                             <button

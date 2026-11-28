@@ -888,3 +888,22 @@ html {
     font-size: 24px;
   }
 }
+
+/* OTP Verification */
+
+.otp-input {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 8px;
+}
+
+.otp-input::placeholder {
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
