@@ -9,7 +9,12 @@ const menuItems = [
   path: "/market",
   ready: true,
 },
-  { name: "Watchlist", icon: "fa-star", path: "/watchlist" },
+  {
+  name: "Watchlist",
+  icon: "fa-star",
+  path: "/watchlist",
+  ready: true,
+},
   { name: "AI Predictions", icon: "fa-wand-magic-sparkles", path: "/predictions" },
   { name: "Orders", icon: "fa-right-left", path: "/orders" },
   { name: "Holdings & Positions", icon: "fa-briefcase", path: "/holdings" },

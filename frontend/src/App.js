@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import HomePage from "./pages/home/HomePage";
@@ -9,8 +9,24 @@ import ForgotPassword from "./pages/forgotpassword/ForgotPassword";
 import ResetPassword from "./pages/forgotpassword/ResetPassword";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Markets from "./pages/market/Markets";
+import Watchlist from "./pages/watchlist/Watchlist";
 
 function App() {
+  const [watchlist, setWatchlist] = useState([
+    "RELIANCE",
+    "TCS",
+    "INFY",
+    "HDFCBANK",
+  ]);
+
+  const toggleWatchlist = (symbol) => {
+    setWatchlist((prev) =>
+      prev.includes(symbol)
+        ? prev.filter((item) => item !== symbol)
+        : [...prev, symbol]
+    );
+  };
+
   return (
     <BrowserRouter>
       <Routes>
@@ -20,8 +36,31 @@ function App() {
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/market" element={<Markets />} />
+
+        <Route
+          path="/dashboard"
+          element={<Dashboard watchlist={watchlist} />}
+        />
+
+        <Route
+          path="/market"
+          element={
+            <Markets
+              watchlist={watchlist}
+              onToggleWatchlist={toggleWatchlist}
+            />
+          }
+        />
+
+        <Route
+          path="/watchlist"
+          element={
+            <Watchlist
+              watchlist={watchlist}
+              onToggleWatchlist={toggleWatchlist}
+            />
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

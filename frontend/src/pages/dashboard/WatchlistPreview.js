@@ -1,24 +1,29 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import stocks from "../market/stockData";
 
-const watchlistData = [
-  { symbol: "RELIANCE", price: 1462.20, change: 1.24 },
-  { symbol: "TCS", price: 3248.50, change: -0.38 },
-  { symbol: "INFY", price: 1518.70, change: 0.82 },
-  { symbol: "HDFCBANK", price: 1002.30, change: 0.45 },
-];
+function WatchlistPreview({ watchlist }) {
+  const savedStocks = stocks.filter((stock) =>
+    watchlist.includes(stock.symbol)
+  );
 
-function WatchlistPreview() {
   return (
     <section className="dashboard-card watchlist-preview">
-      <h3 className="dashboard-card-heading">
-        My watchlist
-      </h3>
+      <div className="d-flex justify-content-between align-items-center">
+        <h3 className="dashboard-card-heading">
+          My watchlist
+        </h3>
+
+        <Link to="/watchlist" className="auth-link">
+          View all
+        </Link>
+      </div>
 
       <p className="dashboard-card-subtitle">
         Sample watchlist · Not live
       </p>
 
-      {watchlistData.map(({ symbol, price, change }) => (
+      {savedStocks.slice(0, 4).map(({ symbol, price, change }) => (
         <div className="market-index-row" key={symbol}>
           <span className="index-name">{symbol}</span>
 
@@ -35,6 +40,12 @@ function WatchlistPreview() {
           </span>
         </div>
       ))}
+
+      {savedStocks.length === 0 && (
+        <p className="dashboard-card-subtitle">
+          Your watchlist is empty.
+        </p>
+      )}
     </section>
   );
 }

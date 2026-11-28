@@ -6,7 +6,7 @@ import WatchlistPreview from "./WatchlistPreview";
 import RecentOrders from "./RecentOrders";
 import AIPredictionPreview from "./AIPredictionPreview";
 
-function Dashboard() {
+function Dashboard({ watchlist }) {
   return (
     <DashboardLayout>
       <h2 className="dashboard-heading">
@@ -34,7 +34,7 @@ function Dashboard() {
         </div>
 
         <div className="col-xl-5">
-          <WatchlistPreview />
+          <WatchlistPreview watchlist={watchlist} />
         </div>
       </div>
 
