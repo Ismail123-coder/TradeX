@@ -2,6 +2,7 @@ import React from "react";
 import Sidebar from "../../components/Sidebar";
 import Topbar from "../../components/Topbar";
 import PortfolioOverview from "./PortfolioOverview";
+import MarketOverview from "./MarketOverview";
 
 function Dashboard() {
   return (
@@ -22,12 +23,21 @@ function Dashboard() {
           </p>
 
           <div className="paper-trading-banner">
-            <i className="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
+            <i
+              className="fa-solid fa-circle-info me-2"
+              aria-hidden="true"
+            ></i>
             Paper trading is enabled. All balances and orders
             are simulated.
           </div>
 
           <PortfolioOverview />
+
+          <div className="row g-3 mb-4">
+            <div className="col-xl-7">
+              <MarketOverview />
+            </div>
+          </div>
 
         </main>
       </div>

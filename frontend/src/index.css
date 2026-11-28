@@ -1215,3 +1215,60 @@ a.sidebar-link:hover {
   font-size: 13px;
   margin-bottom: 20px;
 }
+
+/* Shared Dashboard Card */
+
+.dashboard-card {
+  background-color: #fffdf9;
+  border: 1px solid #e7ded2;
+  border-radius: 14px;
+  padding: 18px;
+  min-height: 300px;
+  height: 100%;
+}
+
+.dashboard-card-heading {
+  color: #2f2a24;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.dashboard-card-subtitle {
+  color: #8a8478;
+  font-size: 11px;
+  margin-bottom: 16px;
+}
+
+/* Market Overview */
+
+.market-index-row {
+  display: grid;
+  grid-template-columns: 1fr auto 65px;
+  align-items: center;
+  gap: 12px;
+  background-color: #ffffff;
+  min-height: 48px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.index-name,
+.index-price {
+  color: #1a2433;
+}
+
+.index-price {
+  font-size: 13px;
+  text-align: right;
+}
+
+.positive {
+  color: #7a8b5f;
+}
+
+.negative {
+  color: #a65e4a;
+}
