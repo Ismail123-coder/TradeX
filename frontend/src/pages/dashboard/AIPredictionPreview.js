@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 
-function AIPredictionPreview({ symbol = "RELIANCE" }) {
+function AIPredictionPreview({
+  symbol = "RELIANCE",
+  showDetails = false,
+}) {
   const [horizon, setHorizon] = useState(1);
 
   return (
@@ -13,7 +16,7 @@ function AIPredictionPreview({ symbol = "RELIANCE" }) {
         <i
           className="fa-solid fa-wand-magic-sparkles"
           aria-hidden="true"
-        ></i>
+        />
       </div>
 
       <span className="ai-disclaimer">
@@ -47,6 +50,22 @@ function AIPredictionPreview({ symbol = "RELIANCE" }) {
       <p className="dashboard-card-subtitle">
         Likely direction: Unavailable
       </p>
+
+      {showDetails && (
+        <>
+          <p className="dashboard-card-subtitle">
+            Expected return: —
+          </p>
+
+          <button
+            type="button"
+            className="btn btn-dark w-100 mb-3"
+            disabled
+          >
+            Generate prediction
+          </button>
+        </>
+      )}
 
       <hr />
 

@@ -15,7 +15,12 @@ const menuItems = [
   path: "/watchlist",
   ready: true,
 },
-  { name: "AI Predictions", icon: "fa-wand-magic-sparkles", path: "/predictions" },
+  {
+  name: "AI Predictions",
+  icon: "fa-wand-magic-sparkles",
+  path: "/predictions",
+  ready: true,
+},
  {
   name: "Orders",
   icon: "fa-right-left",
