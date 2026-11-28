@@ -11,7 +11,7 @@ import Dashboard from "./pages/dashboard/Dashboard";
 import Markets from "./pages/market/Markets";
 import Watchlist from "./pages/watchlist/Watchlist";
 import StockDetails from "./pages/market/StockDetails";
-
+import OrderWindow from "./pages/orders/OrderWindow";
 function App() {
   const [watchlist, setWatchlist] = useState([
     "RELIANCE",
@@ -62,6 +62,10 @@ function App() {
               onToggleWatchlist={toggleWatchlist}
             />
           }
+        />
+        <Route
+          path="/market/:symbol/order"
+          element={<OrderWindow />}
         />
 
         <Route

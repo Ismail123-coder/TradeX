@@ -84,21 +84,19 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
                         {isSaved ? "Saved" : "Watchlist"}
                     </button>
 
-                    <button
-                        type="button"
+                    <Link
+                        to={`/market/${stock.symbol}/order?side=BUY`}
                         className="btn stock-buy-btn"
-                        disabled
                     >
                         Buy
-                    </button>
+                    </Link>
 
-                    <button
-                        type="button"
+                    <Link
+                        to={`/market/${stock.symbol}/order?side=SELL`}
                         className="btn stock-sell-btn"
-                        disabled
                     >
                         Sell
-                    </button>
+                    </Link>
                 </div>
             </div>
 
