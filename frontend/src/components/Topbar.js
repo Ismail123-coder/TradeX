@@ -1,12 +1,14 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 function Topbar() {
   return (
     <header className="dashboard-topbar">
-
-      {/* Stock Search */}
       <div className="topbar-search">
-        <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <i
+          className="fa-solid fa-magnifying-glass"
+          aria-hidden="true"
+        />
 
         <input
           type="search"
@@ -15,22 +17,30 @@ function Topbar() {
         />
       </div>
 
-      {/* Market Status and Profile */}
       <div className="topbar-right">
-
         <span className="exchange-label">NSE</span>
 
         <span className="market-status">
           Sample data
         </span>
 
-        <div className="topbar-profile">
-          <i className="fa-regular fa-circle-user" aria-hidden="true"></i>
+        <Link
+          to="/profile"
+          className="topbar-profile text-decoration-none"
+        >
+          <i
+            className="fa-regular fa-circle-user"
+            aria-hidden="true"
+          />
+
           <span>Demo User</span>
-        </div>
 
+          <i
+            className="fa-solid fa-angle-down"
+            aria-hidden="true"
+          />
+        </Link>
       </div>
-
     </header>
   );
 }

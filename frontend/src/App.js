@@ -18,6 +18,7 @@ import Positions from "./pages/positions/Positions";
 import Funds from "./pages/funds/Funds";
 import Transactions from "./pages/transactions/Transactions";
 import Predictions from "./pages/predictions/Predictions";
+import Profile from "./pages/profile/Profile";
 function App() {
   const [watchlist, setWatchlist] = useState([
     "RELIANCE",
@@ -103,6 +104,9 @@ function App() {
         />
         <Route path="/predictions" 
         element={<Predictions />} 
+        />
+        <Route path="/profile" 
+        element={<Profile />} 
         />
       </Routes>
     </BrowserRouter>
