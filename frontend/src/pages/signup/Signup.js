@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import api from "../../services/api";
 
 function Signup() {
   const [inputValue, setInputValue] = useState({
@@ -9,6 +11,8 @@ function Signup() {
     password: "",
     confirmPassword: "",
   });
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] =
@@ -21,7 +25,7 @@ function Signup() {
   const {
     fullname,
     email,
-    phone,
+
     password,
     confirmPassword,
   } = inputValue;
@@ -40,19 +44,22 @@ function Signup() {
   };
 
   // Handle form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
     setMessage("");
 
-    if (!fullname.trim()) {
-      setError("Please enter your full name.");
+    const { fullname, email, password, confirmPassword } =
+      inputValue;
+
+    if (!fullname.trim() || !email.trim() || !password) {
+      setError("Please fill in all required fields.");
       return;
     }
 
-    if (password.length < 12) {
-      setError("Password must contain at least 12 characters.");
+    if (password.length < 8) {
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
@@ -62,13 +69,50 @@ function Signup() {
     }
 
     if (!agreeTerms) {
-      setError("Please accept the Terms and Privacy Policy.");
+      setError("Please accept the terms and conditions.");
       return;
     }
 
-    setMessage(
-      "Form validation successful. Registration will be connected during backend development."
-    );
+    const normalizedEmail = email.trim().toLowerCase();
+
+    setLoading(true);
+
+    try {
+      const { data } = await api.post("/api/auth/signup", {
+        username: fullname.trim(),
+        email: normalizedEmail,
+        password,
+      });
+
+      navigate("/verify-otp", {
+        state: {
+          email: normalizedEmail,
+          challengeId: data.challengeId,
+          purpose: "signup",
+        },
+      });
+
+    } catch (error) {
+      const data = error.response?.data;
+
+      if (data?.challengeId && data?.verificationRequired) {
+        navigate("/verify-otp", {
+          state: {
+            email: normalizedEmail,
+            challengeId: data.challengeId,
+            purpose: "signup",
+            notice: data.message,
+          },
+        });
+        return;
+      }
+
+      setError(
+        data?.message || "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -142,7 +186,7 @@ function Signup() {
               </div>
 
               {/* Phone Number */}
-              <div className="auth-form-group">
+              {/* <div className="auth-form-group">
                 <label htmlFor="phone">
                   Phone number (optional)
                 </label>
@@ -157,7 +201,7 @@ function Signup() {
                   onChange={handleOnChange}
                   autoComplete="tel"
                 />
-              </div>
+              </div> */}
 
               {/* Password */}
               <div className="auth-form-group">
@@ -277,8 +321,12 @@ function Signup() {
               )}
 
               {/* Submit Button */}
-              <button type="submit" className="auth-submit-btn">
-                Create account
+              <button
+                type="submit"
+                className="auth-submit-btn"
+                disabled={loading}
+              >
+                {loading ? "Creating account..." : "Create account"}
               </button>
 
               {/* Temporary Message */}
