@@ -8,11 +8,13 @@ const { MongoStore } = require("connect-mongo");
 
 const connectDB = require("./config/db");
 const authRoute = require("./routes/AuthRoute");
+const marketRoute = require("./routes/MarketRoute");
 const User = require("./models/UserModel");
 
 const app = express();
 const PORT = process.env.PORT || 3002;
 
+// CORS configuration
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
@@ -20,12 +22,15 @@ app.use(
   })
 );
 
+// JSON middleware
 app.use(express.json());
 
+// Root endpoint
 app.get("/", (req, res) => {
   res.send("TradeX Backend is running");
 });
 
+// Health check endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -33,16 +38,21 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Start backend server
 const startServer = async () => {
   try {
-    if (!process.env.SESSION_SECRET ||
-        process.env.SESSION_SECRET.length < 32) {
+    if (
+      !process.env.SESSION_SECRET ||
+      process.env.SESSION_SECRET.length < 32
+    ) {
       throw new Error("A strong SESSION_SECRET is required");
     }
 
+    // Connect MongoDB
     await connectDB();
     await User.init();
 
+    // Session configuration
     app.use(
       session({
         name: "tradex.sid",
@@ -67,6 +77,7 @@ const startServer = async () => {
       })
     );
 
+    // Authentication security middleware
     app.use("/api/auth", (req, res, next) => {
       res.set("Cache-Control", "no-store");
 
@@ -84,8 +95,13 @@ const startServer = async () => {
       next();
     });
 
+    // Authentication routes
     app.use("/api/auth", authRoute);
 
+    // Market data routes
+    app.use("/api/market", marketRoute);
+
+    // Start Express server
     app.listen(PORT, () => {
       console.log(`Server is listening on port ${PORT}`);
     });
