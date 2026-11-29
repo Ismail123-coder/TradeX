@@ -4,19 +4,44 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const session = require("express-session");
-const { MongoStore } = require("connect-mongo");
+
+const { MongoStore } = require(
+  "connect-mongo"
+);
 
 const connectDB = require("./config/db");
 
-const authRoute = require("./routes/AuthRoute");
-const marketRoute = require("./routes/MarketRoute");
-const watchlistRoute = require("./routes/WatchlistRoute");
+const authRoute = require(
+  "./routes/AuthRoute"
+);
 
-const User = require("./models/UserModel");
+const marketRoute = require(
+  "./routes/MarketRoute"
+);
+
+const watchlistRoute = require(
+  "./routes/WatchlistRoute"
+);
+
+const tradingRoute = require(
+  "./routes/TradingRoute"
+);
+
+const User = require(
+  "./models/UserModel"
+);
 
 const {
   Watchlist,
 } = require("./models/WatchlistModel");
+
+const PaperHolding = require(
+  "./models/PaperHoldingModel"
+);
+
+const PaperOrder = require(
+  "./models/PaperOrderModel"
+);
 
 const app = express();
 
@@ -41,7 +66,7 @@ app.get("/", (req, res) => {
   res.send("TradeX Backend is running");
 });
 
-// Health check endpoint
+// Health check
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -67,8 +92,15 @@ const startServer = async () => {
 
     await connectDB();
 
+    // Initialize models and indexes
+
     await User.init();
+
     await Watchlist.init();
+
+    await PaperHolding.init();
+
+    await PaperOrder.init();
 
     // Session configuration
 
@@ -83,9 +115,11 @@ const startServer = async () => {
         saveUninitialized: false,
 
         store: MongoStore.create({
-          client: mongoose.connection.getClient(),
+          client:
+            mongoose.connection.getClient(),
 
-          dbName: mongoose.connection.name,
+          dbName:
+            mongoose.connection.name,
 
           collectionName: "sessions",
         }),
@@ -94,45 +128,70 @@ const startServer = async () => {
           httpOnly: true,
 
           secure:
-            process.env.NODE_ENV === "production",
+            process.env.NODE_ENV ===
+            "production",
 
           sameSite: "lax",
 
-          maxAge: 8 * 60 * 60 * 1000,
+          maxAge:
+            8 * 60 * 60 * 1000,
         },
       })
     );
 
-    // Authentication security middleware
+    // Authentication security
 
-    app.use("/api/auth", (req, res, next) => {
-      res.set("Cache-Control", "no-store");
+    app.use(
+      "/api/auth",
+      (req, res, next) => {
+        res.set(
+          "Cache-Control",
+          "no-store"
+        );
 
-      if (
-        req.method === "POST" &&
-        req.headers.origin &&
-        req.headers.origin !== process.env.FRONTEND_URL
-      ) {
-        return res.status(403).json({
-          success: false,
-          message: "Origin not allowed",
-        });
+        if (
+          req.method === "POST" &&
+          req.headers.origin &&
+          req.headers.origin !==
+            process.env.FRONTEND_URL
+        ) {
+          return res.status(403).json({
+            success: false,
+            message: "Origin not allowed",
+          });
+        }
+
+        next();
       }
-
-      next();
-    });
+    );
 
     // Authentication routes
 
-    app.use("/api/auth", authRoute);
+    app.use(
+      "/api/auth",
+      authRoute
+    );
 
     // Market data routes
 
-    app.use("/api/market", marketRoute);
+    app.use(
+      "/api/market",
+      marketRoute
+    );
 
     // Watchlist routes
 
-    app.use("/api/watchlist", watchlistRoute);
+    app.use(
+      "/api/watchlist",
+      watchlistRoute
+    );
+
+    // Paper trading routes
+
+    app.use(
+      "/api/trading",
+      tradingRoute
+    );
 
     // Start Express server
 
