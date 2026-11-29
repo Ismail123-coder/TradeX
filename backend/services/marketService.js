@@ -32,6 +32,13 @@ const instruments = [
     type: "stock",
   },
   {
+    symbol: "ITC",
+    providerSymbol: "ITC.NS",
+    name: "ITC Limited",
+    exchange: "NSE",
+    type: "stock",
+  },
+  {
     symbol: "NIFTY50",
     providerSymbol: "^NSEI",
     name: "NIFTY 50",
@@ -70,24 +77,45 @@ const formatQuote = (instrument, quote) => {
     ...instrument,
 
     price,
-    change: validNumber(quote?.regularMarketChange),
+
+    change: validNumber(
+      quote?.regularMarketChange
+    ),
+
     changePercent: validNumber(
       quote?.regularMarketChangePercent
     ),
-    open: validNumber(quote?.regularMarketOpen),
-    high: validNumber(quote?.regularMarketDayHigh),
-    low: validNumber(quote?.regularMarketDayLow),
+
+    open: validNumber(
+      quote?.regularMarketOpen
+    ),
+
+    high: validNumber(
+      quote?.regularMarketDayHigh
+    ),
+
+    low: validNumber(
+      quote?.regularMarketDayLow
+    ),
+
     previousClose: validNumber(
       quote?.regularMarketPreviousClose
     ),
-    volume: validNumber(quote?.regularMarketVolume),
+
+    volume: validNumber(
+      quote?.regularMarketVolume
+    ),
 
     currency: quote?.currency || null,
+
     marketState: quote?.marketState || "UNKNOWN",
+
     lastUpdated: quote?.regularMarketTime || null,
 
     dataStatus:
-      price === null ? "unavailable" : "may_be_delayed",
+      price === null
+        ? "unavailable"
+        : "may_be_delayed",
   };
 };
 
@@ -102,7 +130,8 @@ const fetchMarketData = async () => {
 
   const data = instruments.map((instrument) => {
     const quote = quotes.find(
-      (item) => item.symbol === instrument.providerSymbol
+      (item) =>
+        item.symbol === instrument.providerSymbol
     );
 
     return formatQuote(instrument, quote);
@@ -115,8 +144,14 @@ const fetchMarketData = async () => {
   const result = {
     source: "Yahoo Finance",
     fetchedAt: new Date().toISOString(),
-    stocks: data.filter((item) => item.type === "stock"),
-    indices: data.filter((item) => item.type === "index"),
+
+    stocks: data.filter(
+      (item) => item.type === "stock"
+    ),
+
+    indices: data.filter(
+      (item) => item.type === "index"
+    ),
   };
 
   cachedData = result;
