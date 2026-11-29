@@ -2,7 +2,9 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 
 import DashboardLayout from "../../components/DashboardLayout";
+
 import AIPredictionPreview from "../dashboard/AIPredictionPreview";
+
 import StockChart from "./StockChart";
 
 import useMarketData, {
@@ -23,7 +25,10 @@ const formatVolume = (value) =>
     ? value.toLocaleString("en-IN")
     : "—";
 
-function StockDetails({ watchlist, onToggleWatchlist }) {
+function StockDetails({
+  watchlist,
+  onToggleWatchlist,
+}) {
   const { symbol } = useParams();
 
   const {
@@ -39,10 +44,12 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
   );
 
   // Loading state
+
   if (loading) {
     return (
       <DashboardLayout>
         <div className="text-center py-5">
+
           <div
             className="spinner-border text-success"
             role="status"
@@ -55,17 +62,22 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
           <p className="dashboard-card-subtitle mt-3">
             Fetching stock details...
           </p>
+
         </div>
       </DashboardLayout>
     );
   }
 
-  // Stock not found or provider unavailable
+  // Stock not found
+
   if (!quote) {
     return (
       <DashboardLayout>
+
         <h2 className="dashboard-heading">
-          {error ? "Market data unavailable" : "Stock not found"}
+          {error
+            ? "Market data unavailable"
+            : "Stock not found"}
         </h2>
 
         <p className="dashboard-subtitle">
@@ -73,28 +85,34 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
             "This stock is not currently supported by TradeX."}
         </p>
 
-        <Link to="/market" className="auth-link">
+        <Link
+          to="/market"
+          className="auth-link"
+        >
           Back to markets
         </Link>
+
       </DashboardLayout>
     );
   }
 
-  // Map backend fields to existing component format
   const stock = {
     ...quote,
     company: quote.name,
     change: quote.changePercent,
-    volume: Number.isFinite(quote.volume)
-      ? quote.volume / 100000
-      : null,
   };
 
-  const isSaved = watchlist.includes(stock.symbol);
+  const isSaved = watchlist.includes(
+    stock.symbol
+  );
 
-  const hasPrice = Number.isFinite(stock.price);
+  const hasPrice = Number.isFinite(
+    stock.price
+  );
 
-  const hasChange = Number.isFinite(stock.change);
+  const hasChange = Number.isFinite(
+    stock.change
+  );
 
   const stockStats = [
     {
@@ -115,7 +133,7 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
     },
     {
       label: "Trading volume",
-      value: formatVolume(quote.volume),
+      value: formatVolume(stock.volume),
     },
     {
       label: "Market status",
@@ -129,7 +147,10 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
       {/* Breadcrumb */}
 
       <p className="dashboard-card-subtitle">
-        <Link to="/market" className="auth-link">
+        <Link
+          to="/market"
+          className="auth-link"
+        >
           Markets
         </Link>
 
@@ -139,7 +160,11 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
       {/* Market Data Error */}
 
       {error && (
-        <div className="alert alert-warning" role="alert">
+        <div
+          className="alert alert-warning"
+          role="alert"
+        >
+
           <i
             className="fa-solid fa-triangle-exclamation me-2"
             aria-hidden="true"
@@ -152,13 +177,16 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
               Showing previously fetched market data.
             </span>
           )}
+
         </div>
       )}
 
       {/* Stock Header */}
 
       <div className="stock-details-header">
+
         <div>
+
           <h2 className="dashboard-heading">
             {stock.symbol}
           </h2>
@@ -201,6 +229,7 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
             Last updated:{" "}
             {formatMarketTime(stock.lastUpdated)}
           </p>
+
         </div>
 
         {/* Action Buttons */}
@@ -264,16 +293,15 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
           )}
 
         </div>
-      </div>
 
-      {/* Order Window Notice */}
+      </div>
 
       <p className="dashboard-card-subtitle mb-3">
         Buy and Sell open the demo order window.
-        Order prices and execution are not connected yet.
+        Order execution is not connected yet.
       </p>
 
-      {/* Stock Statistics */}
+      {/* Stock Overview */}
 
       <section className="dashboard-card mb-4">
 
@@ -292,6 +320,7 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
               className="col-lg-4 col-md-6 col-6"
               key={label}
             >
+
               <div className="border-bottom py-2">
 
                 <p className="dashboard-card-subtitle mb-1">
@@ -301,43 +330,23 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
                 <strong>{value}</strong>
 
               </div>
+
             </div>
           ))}
 
         </div>
+
       </section>
 
-      {/* Chart and AI Prediction */}
+      {/* Historical Chart and AI Predictions */}
 
       <div className="row g-3">
 
         <div className="col-xl-7">
-
-          <div className="alert alert-warning py-2 small">
-            <i
-              className="fa-solid fa-circle-info me-2"
-              aria-hidden="true"
-            />
-
-            Chart uses synthetic demonstration data.
-            Historical market data integration is pending.
-          </div>
-
-          {hasPrice &&
-          hasChange &&
-          Number.isFinite(stock.volume) ? (
-            <StockChart
-              key={stock.symbol}
-              stock={stock}
-            />
-          ) : (
-            <section className="dashboard-card">
-              <p className="dashboard-card-subtitle mb-0">
-                Chart preview is unavailable.
-              </p>
-            </section>
-          )}
-
+          <StockChart
+            key={stock.symbol}
+            stock={stock}
+          />
         </div>
 
         <div className="col-xl-5">
@@ -349,8 +358,9 @@ function StockDetails({ watchlist, onToggleWatchlist }) {
       </div>
 
       <p className="dashboard-card-subtitle mt-3">
-        Last fetched: {formatMarketTime(fetchedAt)}
-        {" · Automatic refresh every 60 seconds"}
+        Quote last fetched:{" "}
+        {formatMarketTime(fetchedAt)}
+        {" · Automatic quote refresh every 60 seconds"}
       </p>
 
     </DashboardLayout>

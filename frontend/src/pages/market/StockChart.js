@@ -1,56 +1,63 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { useNavigate } from "react-router-dom";
+
 import {
   createChart,
   CandlestickSeries,
   HistogramSeries,
 } from "lightweight-charts";
 
-const ranges = {
-  "1W": 5,
-  "1M": 20,
-  "3M": 60,
-};
+import api from "../../services/api";
 
-// Generate illustrative data for frontend testing
-function generateData(price) {
-  const data = [];
-  const date = new Date("2025-01-01T00:00:00Z");
-  const round = (value) => Number(value.toFixed(2));
+import {
+  formatMarketTime,
+} from "../../hooks/useMarketData";
 
-  while (data.length < 60) {
-    const day = date.getUTCDay();
+const ranges = [
+  "1D",
+  "1W",
+  "1M",
+  "3M",
+  "1Y",
+];
 
-    if (day !== 0 && day !== 6) {
-      const i = data.length;
-      const close = round(
-        price * (1 + Math.sin((i - 59) * 0.7) * 0.02
-          + (i - 59) * 0.001)
-      );
+const formatPrice = (value) =>
+  Number.isFinite(value)
+    ? value.toFixed(2)
+    : "—";
 
-      const open = data[i - 1]?.close || round(close * 0.99);
+const formatIntradayTime = (time) =>
+  typeof time === "number"
+    ? new Date(time * 1000).toLocaleTimeString(
+        "en-IN",
+        {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "Asia/Kolkata",
+        }
+      )
+    : String(time);
 
-      data.push({
-        time: date.toISOString().split("T")[0],
-        open,
-        high: round(Math.max(open, close) * 1.005),
-        low: round(Math.min(open, close) * 0.995),
-        close,
-        volume: 100000 + (i * 17321) % 900000,
-      });
-    }
+// Chart rendering component
 
-    date.setUTCDate(date.getUTCDate() + 1);
-  }
-
-  return data;
-}
-
-function StockChart({ stock }) {
+function ChartCanvas({ data, range }) {
   const chartRef = useRef(null);
-  const [range, setRange] = useState("1M");
+
   const [hovered, setHovered] = useState(null);
 
   useEffect(() => {
+    if (!chartRef.current || data.length === 0) {
+      return;
+    }
+
+    const isIntraday = range === "1D";
+
     const chart = createChart(chartRef.current, {
       autoSize: true,
 
@@ -67,102 +74,433 @@ function StockChart({ stock }) {
 
       rightPriceScale: {
         borderColor: "#e7ded2",
-        scaleMargins: { top: 0.1, bottom: 0.3 },
+        scaleMargins: {
+          top: 0.1,
+          bottom: 0.3,
+        },
       },
 
       timeScale: {
         borderColor: "#e7ded2",
+
+        timeVisible: isIntraday,
+
+        secondsVisible: false,
+
+        ...(isIntraday && {
+          tickMarkFormatter: formatIntradayTime,
+        }),
+      },
+
+      ...(isIntraday && {
+        localization: {
+          timeFormatter: formatIntradayTime,
+        },
+      }),
+    });
+
+    // Candlestick series
+
+    const candles = chart.addSeries(
+      CandlestickSeries,
+      {
+        upColor: "#32734c",
+        downColor: "#b3443f",
+
+        wickUpColor: "#32734c",
+        wickDownColor: "#b3443f",
+
+        borderVisible: false,
+      }
+    );
+
+    // Trading volume series
+
+    const volume = chart.addSeries(
+      HistogramSeries,
+      {
+        priceFormat: {
+          type: "volume",
+        },
+
+        priceScaleId: "",
+
+        priceLineVisible: false,
+
+        lastValueVisible: false,
+      }
+    );
+
+    volume.priceScale().applyOptions({
+      scaleMargins: {
+        top: 0.8,
+        bottom: 0,
       },
     });
 
-    const candles = chart.addSeries(CandlestickSeries, {
-      upColor: "#32734c",
-      downColor: "#b3443f",
-      wickUpColor: "#32734c",
-      wickDownColor: "#b3443f",
-      borderVisible: false,
-    });
+    // Set actual historical candlesticks
 
-    const volume = chart.addSeries(HistogramSeries, {
-      priceFormat: { type: "volume" },
-      priceScaleId: "",
-      priceLineVisible: false,
-      lastValueVisible: false,
-    });
-
-    volume.priceScale().applyOptions({
-      scaleMargins: { top: 0.8, bottom: 0 },
-    });
-
-    const data = generateData(stock.price).slice(-ranges[range]);
-
-    candles.setData(data);
-
-    volume.setData(
+    candles.setData(
       data.map((item) => ({
         time: item.time,
-        value: item.volume,
-        color: item.close >= item.open
-          ? "#32734c66"
-          : "#b3443f66",
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close,
       }))
     );
 
-    chart.subscribeCrosshairMove((param) => {
-      setHovered(param.seriesData.get(candles) || null);
-    });
+    // Set actual historical trading volume
+
+    volume.setData(
+      data
+        .filter(
+          (item) => Number.isFinite(item.volume)
+        )
+        .map((item) => ({
+          time: item.time,
+
+          value: item.volume,
+
+          color:
+            item.close >= item.open
+              ? "#32734c66"
+              : "#b3443f66",
+        }))
+    );
+
+    // Display OHLC and volume when hovering
+
+    const handleCrosshairMove = (param) => {
+      const candle = param.seriesData.get(
+        candles
+      );
+
+      const volumeData = param.seriesData.get(
+        volume
+      );
+
+      setHovered(
+        candle
+          ? {
+              ...candle,
+              volume: volumeData?.value,
+            }
+          : null
+      );
+    };
+
+    chart.subscribeCrosshairMove(
+      handleCrosshairMove
+    );
 
     chart.timeScale().fitContent();
 
-    return () => chart.remove();
-  }, [stock.price, range]);
+    // Cleanup chart when component unmounts
+
+    return () => {
+      chart.unsubscribeCrosshairMove(
+        handleCrosshairMove
+      );
+
+      chart.remove();
+    };
+
+  }, [data, range]);
+
+  return (
+    <>
+      <div className="chart-ohlc">
+        {hovered ? (
+          <>
+            O: {formatPrice(hovered.open)}
+            {" | "}
+            H: {formatPrice(hovered.high)}
+            {" | "}
+            L: {formatPrice(hovered.low)}
+            {" | "}
+            C: {formatPrice(hovered.close)}
+            {" | "}
+            V:{" "}
+            {Number.isFinite(hovered.volume)
+              ? hovered.volume.toLocaleString("en-IN")
+              : "—"}
+          </>
+        ) : (
+          "Hover over a candle to view OHLCV data."
+        )}
+      </div>
+
+      <div
+        ref={chartRef}
+        className="stock-chart"
+      />
+    </>
+  );
+}
+
+// Main StockChart component
+
+function StockChart({ stock }) {
+  const navigate = useNavigate();
+
+  const [range, setRange] = useState("1M");
+
+  const [history, setHistory] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState("");
+
+  const [retry, setRetry] = useState(0);
+
+  const symbol = stock.symbol;
+
+  // Fetch historical market data
+
+  useEffect(() => {
+    let active = true;
+
+    const controller = new AbortController();
+
+    const fetchHistory = async () => {
+      setLoading(true);
+      setError("");
+      setHistory(null);
+
+      try {
+        const { data } = await api.get(
+          `/api/market/history/${encodeURIComponent(symbol)}`,
+          {
+            params: {
+              range,
+            },
+
+            signal: controller.signal,
+
+            timeout: 20000,
+          }
+        );
+
+        if (!active) return;
+
+        if (
+          !data.success ||
+          !Array.isArray(data.candles)
+        ) {
+          throw new Error(
+            "Invalid historical market data"
+          );
+        }
+
+        setHistory(data);
+
+      } catch (error) {
+        if (!active) return;
+
+        if (error.response?.status === 401) {
+          navigate("/login", {
+            replace: true,
+            state: {
+              message:
+                "Your session has expired. Please log in.",
+            },
+          });
+
+          return;
+        }
+
+        setError(
+          error.response?.data?.message ||
+            "Unable to retrieve historical data."
+        );
+
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchHistory();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+
+  }, [symbol, range, retry, navigate]);
+
+  const currentHistory =
+    history?.symbol === symbol &&
+    history?.range === range
+      ? history
+      : null;
+
+  const isLoading =
+    loading ||
+    (!error && !currentHistory);
 
   return (
     <section className="dashboard-card">
-      <h3 className="dashboard-card-heading">
-        Price performance
-      </h3>
+
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <h3 className="dashboard-card-heading">
+          Price performance
+        </h3>
+
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm"
+          onClick={() =>
+            setRetry((prev) => prev + 1)
+          }
+          disabled={isLoading}
+          aria-label="Refresh chart"
+        >
+          <i
+            className="fa-solid fa-rotate"
+            aria-hidden="true"
+          />
+        </button>
+
+      </div>
 
       <p className="dashboard-card-subtitle">
-        {stock.symbol} · Synthetic data · Not live
+        {stock.symbol} · Yahoo Finance · May be delayed
       </p>
 
+      {/* Range Selection */}
+
       <div className="market-filters mb-3">
-        {Object.keys(ranges).map((item) => (
+
+        {ranges.map((item) => (
           <button
             key={item}
             type="button"
-            className={range === item ? "active" : ""}
+            className={
+              range === item ? "active" : ""
+            }
             onClick={() => {
-              setRange(item);
-              setHovered(null);
+              if (range !== item) {
+                setLoading(true);
+                setError("");
+                setRange(item);
+              }
             }}
             aria-pressed={range === item}
           >
             {item}
           </button>
         ))}
+
       </div>
 
-      <div className="chart-ohlc">
-        {hovered
-          ? `O: ${hovered.open} | H: ${hovered.high} |
-             L: ${hovered.low} | C: ${hovered.close}`
-          : "Hover over a candle to view OHLC prices."}
-      </div>
-
-      <div ref={chartRef} className="stock-chart" />
-
-      <p className="dashboard-card-subtitle mt-3 mb-1">
-        Illustrative prices and volume · Last updated: —
+      <p className="dashboard-card-subtitle">
+        {range === "1D"
+          ? "5-minute candles · IST · Latest available session"
+          : "Daily candles"}
       </p>
 
+      {/* Loading State */}
+
+      {isLoading ? (
+
+        <div className="text-center py-5">
+
+          <div
+            className="spinner-border text-success"
+            role="status"
+          >
+            <span className="visually-hidden">
+              Loading...
+            </span>
+          </div>
+
+          <p className="dashboard-card-subtitle mt-3">
+            Loading historical market data...
+          </p>
+
+        </div>
+
+      ) : error ? (
+
+        <div className="alert alert-warning">
+
+          <p>{error}</p>
+
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={() =>
+              setRetry((prev) => prev + 1)
+            }
+          >
+            Try again
+          </button>
+
+        </div>
+
+      ) : currentHistory.candles.length === 0 ? (
+
+        <p className="dashboard-card-subtitle py-4">
+          No historical data is available
+          for this range.
+        </p>
+
+      ) : (
+
+        <ChartCanvas
+          key={`${symbol}:${range}:${retry}`}
+          data={currentHistory.candles}
+          range={range}
+        />
+
+      )}
+
+      {/* Chart Data Information */}
+
+      {currentHistory && (
+        <div className="mt-3">
+
+          <p className="dashboard-card-subtitle mb-1">
+            Latest candle:{" "}
+            {range === "1D"
+              ? formatMarketTime(
+                  currentHistory.latestBarAt
+                )
+              : currentHistory.latestTradingDate || "—"}
+          </p>
+
+          <p className="dashboard-card-subtitle mb-1">
+            Last fetched:{" "}
+            {formatMarketTime(
+              currentHistory.fetchedAt
+            )}
+          </p>
+
+          <p className="dashboard-card-subtitle mb-1">
+            {currentHistory.candles.length} historical
+            candles · Latest candle may be incomplete
+          </p>
+
+        </div>
+      )}
+
+      {/* TradingView Attribution */}
+
       <small>
-        TradingView Lightweight Charts™ · Copyright © 2025{" "}
-        <a href="https://www.tradingview.com/">
+        TradingView Lightweight Charts™ ·{" "}
+        <a
+          href="https://www.tradingview.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           TradingView, Inc.
         </a>
       </small>
+
     </section>
   );
 }
