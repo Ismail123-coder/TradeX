@@ -1,17 +1,51 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
+import api from "../../services/api";
 
 function ForgotPassword() {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    setMessage(
-      "Password recovery will be connected during backend development."
-    );
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data } = await api.post(
+        "/api/auth/forgot-password",
+        {
+          email: normalizedEmail,
+        }
+      );
+
+      navigate("/reset-password", {
+        state: {
+          email: normalizedEmail,
+          challengeId: data.challengeId,
+          message: data.message,
+        },
+      });
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Unable to request OTP. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -38,22 +72,26 @@ function ForgotPassword() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              setMessage("");
+              setError("");
             }}
             autoComplete="email"
             required
           />
         </div>
 
-        <button type="submit" className="auth-submit-btn">
-          Send OTP
-        </button>
-
-        {message && (
-          <div className="alert alert-info mt-3" role="status">
-            {message}
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
           </div>
         )}
+
+        <button
+          type="submit"
+          className="auth-submit-btn"
+          disabled={loading}
+        >
+          {loading ? "Sending OTP..." : "Send OTP"}
+        </button>
 
         <div className="mt-3">
           <Link to="/login" className="auth-link">

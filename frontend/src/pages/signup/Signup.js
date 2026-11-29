@@ -217,7 +217,7 @@ function Signup() {
                     value={password}
                     onChange={handleOnChange}
                     autoComplete="new-password"
-                    minLength={12}
+                    minLength={8}
                     required
                   />
 
@@ -243,7 +243,7 @@ function Signup() {
                 </div>
 
                 <small className="signup-password-hint">
-                  Use at least 12 characters.
+                  Use at least 8 characters.
                 </small>
               </div>
 
