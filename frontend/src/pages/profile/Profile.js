@@ -1,28 +1,76 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import {
+  Link,
+  useNavigate,
+  useOutletContext,
+} from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
-
-const profileData = [
-  { label: "Full name", value: "Demo User" },
-  { label: "Email address", value: "demo@example.com" },
-  { label: "Account type", value: "Paper trading" },
-  { label: "Account status", value: "Demo account" },
-];
-
-const securityData = [
-  {
-    label: "Email verification",
-    value: "Not connected",
-    icon: "fa-envelope",
-  },
-  {
-    label: "Email OTP",
-    value: "Backend integration pending",
-    icon: "fa-shield-halved",
-  },
-];
+import api from "../../services/api";
 
 function Profile() {
+  const { user } = useOutletContext();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const profileData = [
+    {
+      label: "Full name",
+      value: user.username,
+    },
+    {
+      label: "Email address",
+      value: user.email,
+    },
+    {
+      label: "Account type",
+      value: "Paper trading",
+    },
+    {
+      label: "Account status",
+      value: "Active",
+    },
+  ];
+
+  const securityData = [
+    {
+      label: "Email verification",
+      value: user.isEmailVerified
+        ? "Verified"
+        : "Not verified",
+      icon: "fa-envelope",
+    },
+    {
+      label: "Email OTP",
+      value: "Enabled",
+      icon: "fa-shield-halved",
+    },
+  ];
+
+  const handleLogout = async () => {
+    setError("");
+    setLoading(true);
+
+    try {
+      await api.post("/api/auth/logout");
+
+      navigate("/login", {
+        replace: true,
+        state: {
+          message: "Logged out successfully.",
+        },
+      });
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Unable to log out. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <h2 className="dashboard-heading">
@@ -42,7 +90,9 @@ function Profile() {
           />
 
           <div>
-            <h3 className="mb-1">Demo User</h3>
+            <h3 className="mb-1">
+              {user.username}
+            </h3>
 
             <p className="portfolio-description">
               Paper trading account
@@ -69,7 +119,9 @@ function Profile() {
                   {label}
                 </p>
 
-                <strong className="small">{value}</strong>
+                <strong className="small">
+                  {value}
+                </strong>
               </div>
             ))}
           </section>
@@ -93,9 +145,18 @@ function Profile() {
                 />
 
                 <div>
-                  <strong className="small">{label}</strong>
+                  <strong className="small">
+                    {label}
+                  </strong>
 
-                  <p className="dashboard-card-subtitle mb-0">
+                  <p
+                    className={`dashboard-card-subtitle mb-0 ${
+                      value === "Verified" ||
+                      value === "Enabled"
+                        ? "text-success"
+                        : ""
+                    }`}
+                  >
                     {value}
                   </p>
                 </div>
@@ -120,7 +181,6 @@ function Profile() {
             </div>
           </section>
         </div>
-
       </div>
 
       {/* Account Session */}
@@ -132,21 +192,33 @@ function Profile() {
             </h3>
 
             <p className="dashboard-card-subtitle mb-0">
-              Return to the login page.
+              Securely end your current session.
             </p>
           </div>
 
-          <Link
-            to="/login"
+          <button
+            type="button"
             className="btn btn-outline-danger"
+            onClick={handleLogout}
+            disabled={loading}
           >
             <i
               className="fa-solid fa-right-from-bracket me-2"
               aria-hidden="true"
             />
-            Log out
-          </Link>
+
+            {loading ? "Logging out..." : "Log out"}
+          </button>
         </div>
+
+        {error && (
+          <div
+            className="alert alert-danger mt-3 mb-0"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
       </section>
     </DashboardLayout>
   );

@@ -1,4 +1,5 @@
 import React from "react";
+import { useOutletContext } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import PortfolioOverview from "./PortfolioOverview";
 import MarketOverview from "./MarketOverview";
@@ -7,10 +8,12 @@ import RecentOrders from "./RecentOrders";
 import AIPredictionPreview from "./AIPredictionPreview";
 
 function Dashboard({ watchlist }) {
+  const { user } = useOutletContext();
+
   return (
     <DashboardLayout>
       <h2 className="dashboard-heading">
-        Welcome, Trader
+        Welcome, {user.username}
       </h2>
 
       <p className="dashboard-subtitle">
@@ -22,6 +25,7 @@ function Dashboard({ watchlist }) {
           className="fa-solid fa-circle-info me-2"
           aria-hidden="true"
         ></i>
+
         Paper trading is enabled. All balances and orders
         are simulated.
       </div>
