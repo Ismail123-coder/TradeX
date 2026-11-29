@@ -1,12 +1,10 @@
 import React from "react";
+import {
+  formatMarketTime,
+  formatMarketState,
+} from "../../hooks/useMarketData";
 
-const marketData = [
-  { name: "NIFTY 50", price: 24854.05, change: 0.62 },
-  { name: "SENSEX", price: 81381.36, change: 0.58 },
-  { name: "NIFTY BANK", price: 56142.80, change: -0.14 },
-];
-
-function MarketOverview() {
+function MarketOverview({ indices, loading }) {
   return (
     <section className="dashboard-card">
 
@@ -15,28 +13,73 @@ function MarketOverview() {
       </h3>
 
       <p className="dashboard-card-subtitle">
-        SAMPLE DATA · NSE / BSE · Not live
+        Yahoo Finance · NSE / BSE · May be delayed
       </p>
 
-      {marketData.map(({ name, price, change }) => (
-        <div className="market-index-row" key={name}>
+      {loading ? (
+        <p className="dashboard-card-subtitle">
+          <span
+            className="spinner-border spinner-border-sm me-2"
+            role="status"
+            aria-label="Loading"
+          />
+          Loading market indices...
+        </p>
+      ) : indices.length === 0 ? (
+        <p className="dashboard-card-subtitle">
+          Market indices are currently unavailable.
+        </p>
+      ) : (
+        indices.map(
+          ({
+            symbol,
+            name,
+            price,
+            changePercent,
+            marketState,
+            lastUpdated,
+          }) => (
+            <div className="market-index-row" key={symbol}>
 
-          <span className="index-name">{name}</span>
+              <span className="index-name">
+                {name}
 
-          <span className="index-price">
-            {price.toLocaleString("en-IN", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </span>
+                <small className="d-block text-muted fw-normal">
+                  {formatMarketState(marketState)}
+                </small>
 
-          <span className={change >= 0 ? "positive" : "negative"}>
-            {change > 0 ? "+" : ""}
-            {change.toFixed(2)}%
-          </span>
+                <small className="d-block text-muted fw-normal">
+                  {formatMarketTime(lastUpdated)}
+                </small>
+              </span>
 
-        </div>
-      ))}
+              <span className="index-price">
+                {Number.isFinite(price)
+                  ? price.toLocaleString("en-IN", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                  : "—"}
+              </span>
+
+              <span
+                className={
+                  Number.isFinite(changePercent)
+                    ? changePercent >= 0
+                      ? "positive"
+                      : "negative"
+                    : "text-muted"
+                }
+              >
+                {Number.isFinite(changePercent)
+                  ? `${changePercent > 0 ? "+" : ""}${changePercent.toFixed(2)}%`
+                  : "—"}
+              </span>
+
+            </div>
+          )
+        )
+      )}
 
     </section>
   );

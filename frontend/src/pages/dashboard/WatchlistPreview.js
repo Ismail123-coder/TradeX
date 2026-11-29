@@ -1,14 +1,27 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import stocks from "../market/stockData";
+import {
+  formatMarketTime,
+} from "../../hooks/useMarketData";
 
-function WatchlistPreview({ watchlist }) {
-  const savedStocks = stocks.filter((stock) =>
-    watchlist.includes(stock.symbol)
-  );
+function WatchlistPreview({ watchlist, stocks, loading }) {
+
+  const savedStocks = watchlist.slice(0, 4).map((symbol) => {
+    const stock = stocks.find(
+      (item) => item.symbol === symbol
+    );
+
+    return stock || {
+      symbol,
+      price: null,
+      changePercent: null,
+      lastUpdated: null,
+    };
+  });
 
   return (
     <section className="dashboard-card watchlist-preview">
+
       <div className="d-flex justify-content-between align-items-center">
         <h3 className="dashboard-card-heading">
           My watchlist
@@ -20,32 +33,70 @@ function WatchlistPreview({ watchlist }) {
       </div>
 
       <p className="dashboard-card-subtitle">
-        Sample watchlist · Not live
+        Yahoo Finance · NSE · May be delayed
       </p>
 
-      {savedStocks.slice(0, 4).map(({ symbol, price, change }) => (
-        <div className="market-index-row" key={symbol}>
-          <span className="index-name">{symbol}</span>
-
-          <span className="index-price">
-            {price.toLocaleString("en-IN", {
-              style: "currency",
-              currency: "INR",
-            })}
-          </span>
-
-          <span className={change >= 0 ? "positive" : "negative"}>
-            {change > 0 ? "+" : ""}
-            {change.toFixed(2)}%
-          </span>
-        </div>
-      ))}
-
-      {savedStocks.length === 0 && (
+      {savedStocks.length === 0 ? (
         <p className="dashboard-card-subtitle">
           Your watchlist is empty.
         </p>
+      ) : loading ? (
+        <p className="dashboard-card-subtitle">
+          <span
+            className="spinner-border spinner-border-sm me-2"
+            role="status"
+            aria-label="Loading"
+          />
+          Loading stock prices...
+        </p>
+      ) : (
+        savedStocks.map(
+          ({
+            symbol,
+            price,
+            changePercent,
+            lastUpdated,
+          }) => (
+            <div className="market-index-row" key={symbol}>
+
+              <span className="index-name">
+                {symbol}
+
+                <small className="d-block text-muted fw-normal">
+                  {Number.isFinite(price)
+                    ? formatMarketTime(lastUpdated)
+                    : "Quote unavailable"}
+                </small>
+              </span>
+
+              <span className="index-price">
+                {Number.isFinite(price)
+                  ? price.toLocaleString("en-IN", {
+                      style: "currency",
+                      currency: "INR",
+                    })
+                  : "—"}
+              </span>
+
+              <span
+                className={
+                  Number.isFinite(changePercent)
+                    ? changePercent >= 0
+                      ? "positive"
+                      : "negative"
+                    : "text-muted"
+                }
+              >
+                {Number.isFinite(changePercent)
+                  ? `${changePercent > 0 ? "+" : ""}${changePercent.toFixed(2)}%`
+                  : "—"}
+              </span>
+
+            </div>
+          )
+        )
       )}
+
     </section>
   );
 }
