@@ -1,174 +1,161 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import AuthLayout from "../../components/AuthLayout";
+import api from "../../services/api";
 
 function Login() {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
-    const [message, setMessage] = useState("");
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState(
+    location.state?.message || ""
+  );
 
-        setMessage(
-            "Login UI is ready. Authentication will be connected during backend development."
-        );
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-    return (
-        <div className="auth-page">
+    setError("");
+    setMessage("");
 
-            <div className="row g-0 min-vh-100">
+    if (!email.trim() || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
 
-                {/* Left Branding Panel */}
-                <div className="col-lg-5 auth-brand-panel">
+    setLoading(true);
 
-                    <Link to="/" className="auth-logo">
-                        ◆ TradeX
-                    </Link>
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
 
-                    <h1 className="auth-brand-heading">
-                        Welcome back.
-                    </h1>
+      await api.post("/api/auth/login", {
+        email: normalizedEmail,
+        password,
+      });
 
-                    <p className="auth-brand-description">
-                        Sign in securely to access your markets,
-                        watchlists and paper portfolio.
-                    </p>
+      navigate("/verify-otp", {
+        state: {
+          email: normalizedEmail,
+          purpose: "login",
+        },
+      });
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+        "Login failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                    <p className="auth-brand-note">
-                        2FA protected · Demo trading mode
-                    </p>
+  return (
+    <AuthLayout
+      title="Welcome back."
+      description="Sign in securely to access your markets, watchlists and paper portfolio."
+    >
+      <h2 className="auth-heading">Sign in to TradeX</h2>
 
-                </div>
+      <p className="auth-description">
+        Enter your credentials to continue.
+      </p>
 
-                {/* Right Login Panel */}
-                <div className="col-lg-7 auth-form-panel">
+      <form onSubmit={handleSubmit}>
+        <div className="auth-form-group">
+          <label htmlFor="email">Email address</label>
 
-                    <div className="auth-form-container">
-
-                        <h2 className="auth-heading">
-                            Sign in to TradeX
-                        </h2>
-
-                        <p className="auth-description">
-                            Enter your credentials to continue.
-                        </p>
-
-                        <form onSubmit={handleSubmit}>
-
-                            {/* Email Field */}
-                            <div className="auth-form-group">
-
-                                <label htmlFor="email">
-                                    Email address
-                                </label>
-
-                                <input
-                                    type="email"
-                                    id="email"
-                                    className="form-control auth-input"
-                                    placeholder="you@example.com"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    autoComplete="email"
-                                    required
-                                />
-
-                            </div>
-
-                            {/* Password Field */}
-                            <div className="auth-form-group">
-
-                                <label htmlFor="password">
-                                    Password
-                                </label>
-
-                                <div className="password-wrapper">
-
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        id="password"
-                                        className="form-control auth-input password-input"
-                                        placeholder="Enter your password"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        autoComplete="current-password"
-                                        required
-                                    />
-
-                                    <button
-                                        type="button"
-                                        className="password-toggle"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        aria-label={
-                                            showPassword
-                                                ? "Hide password"
-                                                : "Show password"
-                                        }
-                                    >
-                                        <i
-                                            className={
-                                                showPassword
-                                                    ? "fa-regular fa-eye-slash"
-                                                    : "fa-regular fa-eye"
-                                            }
-                                            aria-hidden="true"
-                                        ></i>
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                            {/* Forgot Password */}
-                            <Link
-                                to="/forgot-password"
-                                className="auth-link auth-forgot"
-                            >
-                                Forgot password?
-                            </Link>
-
-                            {/* Submit Button */}
-                            <button
-                                type="submit"
-                                className="auth-submit-btn"
-                            >
-                                Continue securely
-                            </button>
-
-                            {message && (
-                                <div
-                                    className="alert alert-info mt-3"
-                                    role="status"
-                                >
-                                    {message}
-                                </div>
-                            )}
-
-                            <p className="auth-security-note">
-                                After credentials are verified, complete
-                                your configured second factor.
-                            </p>
-
-                            {/* Signup Link */}
-                            <p className="auth-switch">
-                                New to TradeX?{" "}
-                                <Link to="/signup" className="auth-link">
-                                    Create an account
-                                </Link>
-                            </p>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
-            </div>
-
+          <input
+            type="email"
+            id="email"
+            className="auth-input w-100"
+            placeholder="you@example.com"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </div>
-    );
+
+        <div className="auth-form-group">
+          <label htmlFor="password">Password</label>
+
+          <div className="position-relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              id="password"
+              className="auth-input w-100 pe-5"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <button
+              type="button"
+              className="btn position-absolute top-50 end-0 translate-middle-y text-secondary me-2"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
+            >
+              <i
+                className={`fa-regular ${
+                  showPassword ? "fa-eye-slash" : "fa-eye"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="mb-3">
+          <Link to="/forgot-password" className="auth-link">
+            Forgot password?
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          className="btn w-100 text-white fw-semibold py-3"
+          style={{
+            backgroundColor: "#08796d",
+            borderRadius: "9px",
+          }}
+          disabled={loading}
+        >
+          {loading ? "Signing in..." : "Continue securely"}
+        </button>
+
+        {error && (
+          <div className="alert alert-danger mt-3" role="alert">
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="alert alert-success mt-3" role="status">
+            {message}
+          </div>
+        )}
+
+        <p className="auth-description small mt-3">
+          After your credentials are verified, complete email
+          OTP verification.
+        </p>
+
+        <p className="small mt-3">
+          New to TradeX?{" "}
+          <Link to="/signup" className="auth-link">
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
 }
 
 export default Login;

@@ -1,21 +1,16 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
-import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 
 function VerifyOTP() {
-
-
-  const handleChange = (e) => {
-    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-    setMessage("");
-  };
-
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { email, challengeId, notice } = location.state || {};
+  const { email, challengeId, notice, purpose } =
+    location.state || {};
+
+  const isLogin = purpose === "login";
 
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
@@ -28,8 +23,8 @@ function VerifyOTP() {
     setError("");
     setMessage("");
 
-    if (!email || !challengeId) {
-      setError("Registration details missing. Please sign up again.");
+    if (!email || (!isLogin && !challengeId)) {
+      setError("Verification details missing. Please try again.");
       return;
     }
 
@@ -41,18 +36,28 @@ function VerifyOTP() {
     setLoading(true);
 
     try {
-      await api.post("/api/auth/verify-otp", {
-        email,
-        otp,
-        challengeId,
-      });
+      if (isLogin) {
+        await api.post("/api/auth/verify-login-otp", {
+          otp,
+        });
 
-      navigate("/login", {
-        replace: true,
-        state: {
-          message: "Email verified successfully. Please log in.",
-        },
-      });
+        navigate("/dashboard", {
+          replace: true,
+        });
+      } else {
+        await api.post("/api/auth/verify-otp", {
+          email,
+          otp,
+          challengeId,
+        });
+
+        navigate("/login", {
+          replace: true,
+          state: {
+            message: "Email verified successfully. Please log in.",
+          },
+        });
+      }
     } catch (error) {
       setError(
         error.response?.data?.message ||
@@ -66,6 +71,13 @@ function VerifyOTP() {
   const handleResendOTP = async () => {
     setError("");
     setMessage("");
+
+    if (isLogin) {
+      setMessage(
+        "Return to login and try again after 60 seconds to request a new OTP."
+      );
+      return;
+    }
 
     if (!email || !challengeId) {
       setError("Please complete registration first.");
@@ -100,7 +112,9 @@ function VerifyOTP() {
       <h2 className="auth-heading">Verify OTP</h2>
 
       <p className="auth-description">
-        Enter the 6-digit verification code sent to your email address.
+        {isLogin
+          ? "Enter the 6-digit login code sent to your email address."
+          : "Enter the 6-digit verification code sent to your email address."}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -117,17 +131,10 @@ function VerifyOTP() {
             maxLength={6}
             value={otp}
             onChange={(e) =>
-              setOtp(e.target.value.replace(/\D/g, ""))
+              setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
             }
             required
           />
-          {error && (
-            <p className="text-danger small">{error}</p>
-          )}
-
-          {message && (
-            <p className="text-success small">{message}</p>
-          )}
         </div>
 
         <button
@@ -139,8 +146,14 @@ function VerifyOTP() {
           }}
           disabled={loading || otp.length !== 6}
         >
-          {loading ? "Verifying..." : "Verify and continue"}
+          {loading ? "Please wait..." : "Verify and continue"}
         </button>
+
+        {error && (
+          <div className="alert alert-danger mt-3" role="alert">
+            {error}
+          </div>
+        )}
 
         {message && (
           <div className="alert alert-info mt-3" role="status">
@@ -150,6 +163,7 @@ function VerifyOTP() {
 
         <p className="mt-3 small">
           Didn't receive the code?{" "}
+
           <button
             type="button"
             className="auth-link btn btn-link p-0 small text-decoration-none"
