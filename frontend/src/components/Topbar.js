@@ -1,7 +1,12 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import {
+  Link,
+  useOutletContext,
+} from "react-router-dom";
 
 function Topbar() {
+  const { user } = useOutletContext();
+
   return (
     <header className="dashboard-topbar">
       <div className="topbar-search">
@@ -18,7 +23,9 @@ function Topbar() {
       </div>
 
       <div className="topbar-right">
-        <span className="exchange-label">NSE</span>
+        <span className="exchange-label">
+          NSE
+        </span>
 
         <span className="market-status">
           Sample data
@@ -33,7 +40,7 @@ function Topbar() {
             aria-hidden="true"
           />
 
-          <span>Demo User</span>
+          <span>{user.username}</span>
 
           <i
             className="fa-solid fa-angle-down"
