@@ -7,14 +7,23 @@ const session = require("express-session");
 const { MongoStore } = require("connect-mongo");
 
 const connectDB = require("./config/db");
+
 const authRoute = require("./routes/AuthRoute");
 const marketRoute = require("./routes/MarketRoute");
+const watchlistRoute = require("./routes/WatchlistRoute");
+
 const User = require("./models/UserModel");
 
+const {
+  Watchlist,
+} = require("./models/WatchlistModel");
+
 const app = express();
+
 const PORT = process.env.PORT || 3002;
 
 // CORS configuration
+
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
@@ -23,14 +32,17 @@ app.use(
 );
 
 // JSON middleware
+
 app.use(express.json());
 
 // Root endpoint
+
 app.get("/", (req, res) => {
   res.send("TradeX Backend is running");
 });
 
 // Health check endpoint
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -39,20 +51,27 @@ app.get("/api/health", (req, res) => {
 });
 
 // Start backend server
+
 const startServer = async () => {
   try {
     if (
       !process.env.SESSION_SECRET ||
       process.env.SESSION_SECRET.length < 32
     ) {
-      throw new Error("A strong SESSION_SECRET is required");
+      throw new Error(
+        "A strong SESSION_SECRET is required"
+      );
     }
 
     // Connect MongoDB
+
     await connectDB();
+
     await User.init();
+    await Watchlist.init();
 
     // Session configuration
+
     app.use(
       session({
         name: "tradex.sid",
@@ -60,24 +79,32 @@ const startServer = async () => {
         secret: process.env.SESSION_SECRET,
 
         resave: false,
+
         saveUninitialized: false,
 
         store: MongoStore.create({
           client: mongoose.connection.getClient(),
+
           dbName: mongoose.connection.name,
+
           collectionName: "sessions",
         }),
 
         cookie: {
           httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
+
+          secure:
+            process.env.NODE_ENV === "production",
+
           sameSite: "lax",
+
           maxAge: 8 * 60 * 60 * 1000,
         },
       })
     );
 
     // Authentication security middleware
+
     app.use("/api/auth", (req, res, next) => {
       res.set("Cache-Control", "no-store");
 
@@ -96,18 +123,31 @@ const startServer = async () => {
     });
 
     // Authentication routes
+
     app.use("/api/auth", authRoute);
 
     // Market data routes
+
     app.use("/api/market", marketRoute);
 
+    // Watchlist routes
+
+    app.use("/api/watchlist", watchlistRoute);
+
     // Start Express server
+
     app.listen(PORT, () => {
-      console.log(`Server is listening on port ${PORT}`);
+      console.log(
+        `Server is listening on port ${PORT}`
+      );
     });
 
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error(
+      "Server startup failed:",
+      error.message
+    );
+
     process.exit(1);
   }
 };
