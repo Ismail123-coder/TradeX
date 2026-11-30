@@ -2,9 +2,7 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 
 import DashboardLayout from "../../components/DashboardLayout";
-
 import AIPredictionPreview from "../dashboard/AIPredictionPreview";
-
 import StockChart from "./StockChart";
 
 import useMarketData, {
@@ -43,13 +41,10 @@ function StockDetails({
     (item) => item.symbol === symbol.toUpperCase()
   );
 
-  // Loading state
-
   if (loading) {
     return (
       <DashboardLayout>
         <div className="text-center py-5">
-
           <div
             className="spinner-border text-success"
             role="status"
@@ -62,18 +57,14 @@ function StockDetails({
           <p className="dashboard-card-subtitle mt-3">
             Fetching stock details...
           </p>
-
         </div>
       </DashboardLayout>
     );
   }
 
-  // Stock not found
-
   if (!quote) {
     return (
       <DashboardLayout>
-
         <h2 className="dashboard-heading">
           {error
             ? "Market data unavailable"
@@ -85,13 +76,9 @@ function StockDetails({
             "This stock is not currently supported by TradeX."}
         </p>
 
-        <Link
-          to="/market"
-          className="auth-link"
-        >
+        <Link to="/market" className="auth-link">
           Back to markets
         </Link>
-
       </DashboardLayout>
     );
   }
@@ -102,17 +89,14 @@ function StockDetails({
     change: quote.changePercent,
   };
 
-  const isSaved = watchlist.includes(
-    stock.symbol
-  );
+  const isSaved = watchlist.includes(stock.symbol);
 
-  const hasPrice = Number.isFinite(
-    stock.price
-  );
+  const hasPrice =
+    Number.isFinite(stock.price) &&
+    stock.price > 0;
 
-  const hasChange = Number.isFinite(
-    stock.change
-  );
+  const hasChange =
+    Number.isFinite(stock.change);
 
   const stockStats = [
     {
@@ -147,10 +131,7 @@ function StockDetails({
       {/* Breadcrumb */}
 
       <p className="dashboard-card-subtitle">
-        <Link
-          to="/market"
-          className="auth-link"
-        >
+        <Link to="/market" className="auth-link">
           Markets
         </Link>
 
@@ -160,16 +141,7 @@ function StockDetails({
       {/* Market Data Error */}
 
       {error && (
-        <div
-          className="alert alert-warning"
-          role="alert"
-        >
-
-          <i
-            className="fa-solid fa-triangle-exclamation me-2"
-            aria-hidden="true"
-          />
-
+        <div className="alert alert-warning" role="alert">
           {error}
 
           {fetchedAt && (
@@ -177,7 +149,6 @@ function StockDetails({
               Showing previously fetched market data.
             </span>
           )}
-
         </div>
       )}
 
@@ -186,7 +157,6 @@ function StockDetails({
       <div className="stock-details-header">
 
         <div>
-
           <h2 className="dashboard-heading">
             {stock.symbol}
           </h2>
@@ -229,7 +199,6 @@ function StockDetails({
             Last updated:{" "}
             {formatMarketTime(stock.lastUpdated)}
           </p>
-
         </div>
 
         {/* Action Buttons */}
@@ -256,7 +225,7 @@ function StockDetails({
             {isSaved ? "Saved" : "Watchlist"}
           </button>
 
-          {hasPrice ? (
+          {hasPrice && !error ? (
             <>
               <Link
                 to={`/market/${stock.symbol}/order?side=BUY`}
@@ -293,12 +262,11 @@ function StockDetails({
           )}
 
         </div>
-
       </div>
 
       <p className="dashboard-card-subtitle mb-3">
-        Buy and Sell open the demo order window.
-        Order execution is not connected yet.
+        Paper trading only. All orders are simulated
+        using virtual funds and available market quotes.
       </p>
 
       {/* Stock Overview */}
@@ -320,7 +288,6 @@ function StockDetails({
               className="col-lg-4 col-md-6 col-6"
               key={label}
             >
-
               <div className="border-bottom py-2">
 
                 <p className="dashboard-card-subtitle mb-1">
@@ -330,12 +297,10 @@ function StockDetails({
                 <strong>{value}</strong>
 
               </div>
-
             </div>
           ))}
 
         </div>
-
       </section>
 
       {/* Historical Chart and AI Predictions */}
