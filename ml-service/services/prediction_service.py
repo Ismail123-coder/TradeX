@@ -1,10 +1,12 @@
 import hashlib
 import io
 import json
+import logging
 import platform
-
+from copy import deepcopy
 from pathlib import Path
 from datetime import datetime, timezone
+from threading import RLock
 
 import joblib
 import numpy as np
@@ -12,45 +14,48 @@ import pandas as pd
 import scipy
 import sklearn
 
-
 BASE_DIR = Path(__file__).resolve().parents[1]
-
 MODEL_DIR = BASE_DIR / "models"
-
-FEATURE_FILE = (
-    BASE_DIR / "data" / "processed" / "latest_features.csv"
-)
-
 METADATA_FILE = MODEL_DIR / "model_metadata.json"
 
+FEATURE_FILE = BASE_DIR / "data" / "processed" / "latest_features.csv"
+INFERENCE_FEATURE_FILE = (
+    BASE_DIR / "data" / "inference" / "processed" / "latest_features.csv"
+)
 
 STOCKS = {
     "RELIANCE": "Reliance Industries",
     "TCS": "Tata Consultancy Services",
     "INFY": "Infosys",
     "HDFCBANK": "HDFC Bank",
-    "ITC": "ITC Limited"
+    "ITC": "ITC Limited",
 }
-
 HORIZONS = [1, 5]
+logger = logging.getLogger(__name__)
 
 
 class PredictionService:
-
     def __init__(self):
-
         self.metadata = None
         self.models = {}
-        self.predictions = {}
-        self.generated_at = None
+        # Publish predictions and generation time together.
+        self._snapshot = ({}, None)
+        self._update_lock = RLock()
+
+    @property
+    def predictions(self):
+        return deepcopy(self._snapshot[0])
+
+    @property
+    def generated_at(self):
+        return self._snapshot[1]
 
     @property
     def ready(self):
-
         return (
             self.metadata is not None
             and len(self.models) == 4
-            and bool(self.predictions)
+            and bool(self._snapshot[0])
         )
 
     def validate_versions(self, metadata):
@@ -154,27 +159,27 @@ class PredictionService:
 
         self.models = loaded
 
-    def load_features(self):
+    def load_features(self, path=FEATURE_FILE):
+        print(f"\nLoading stock features: {path}")
+        data = pd.read_csv(path)
+        return self.validate_features(data)
 
-        print("\nLoading latest stock features...")
-
-        df = pd.read_csv(
-            FEATURE_FILE,
-            parse_dates=["Date"]
-        )
-
+    def validate_features(self, data, require_complete=False):
+        df = data.copy()
         features = self.metadata["feature_columns"]
-
-        required = [
-            "Symbol",
-            "Exchange",
-            "Date",
-            "Close"
-        ] + features
+        required = ["Symbol", "Exchange", "Date", "Close"] + features
 
         if df.empty or not set(required).issubset(df.columns):
-
             raise ValueError("Stock features unavailable")
+
+        df["Date"] = pd.to_datetime(df["Date"], format="%Y-%m-%d", errors="raise")
+        if df["Date"].dt.tz is not None:
+            raise ValueError("Trading dates must be timezone-naive")
+        if not df["Date"].eq(df["Date"].dt.normalize()).all():
+            raise ValueError("Trading dates must not contain times")
+
+        for column in features + ["Close"]:
+            df[column] = pd.to_numeric(df[column], errors="raise")
 
         if (
             df[required].isna().any().any()
@@ -184,22 +189,18 @@ class PredictionService:
             or not np.isfinite(df[features + ["Close"]]).all().all()
             or df["Close"].le(0).any()
         ):
-
             raise ValueError("Invalid stock feature dataset")
 
-        today = (
-            pd.Timestamp.now(tz="Asia/Kolkata")
-            .normalize()
-            .tz_localize(None)
-        )
-
+        today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
         if (df["Date"] >= today).any():
+            raise ValueError("Current or future session found in snapshot")
 
-            raise ValueError(
-                "Current or future session found in snapshot"
-            )
+        if require_complete and (
+            set(df["Symbol"]) != set(STOCKS) or df["Date"].nunique() != 1
+        ):
+            raise ValueError("Dynamic snapshot must include all five stocks on the same date")
 
-        return df
+        return df.sort_values("Symbol").reset_index(drop=True)
 
     def predict_bundle(self, bundle, data):
 
@@ -278,7 +279,11 @@ class PredictionService:
 
         if probability is not None:
 
+            probability = np.asarray(probability)
+
             if (
+                probability.shape != (len(X),)
+                or
                 not np.isfinite(probability).all()
                 or not np.all(
                     (probability >= 0) & (probability <= 1)
@@ -289,12 +294,7 @@ class PredictionService:
 
         return predicted, probability
 
-    def initialize(self):
-
-        self.load_models()
-
-        features = self.load_features()
-
+    def build_predictions(self, features):
         generated_at = datetime.now(
             timezone.utc
         ).isoformat()
@@ -338,6 +338,9 @@ class PredictionService:
                 )
 
                 predicted_return = float(returns[0])
+
+                if not np.isfinite(predicted_return * 100):
+                    raise ValueError("Invalid return percentage")
 
                 direction = (
                     "UP"
@@ -409,49 +412,82 @@ class PredictionService:
                 "forecasts": forecasts
             }
 
-        self.predictions = predictions
+        return predictions, generated_at
 
-        self.generated_at = generated_at
+    def refresh_predictions(self, features=None):
+        """Publish a validated, newer snapshot. Return True if updated."""
+        with self._update_lock:
+            if self.metadata is None or len(self.models) != 4:
+                raise RuntimeError("Models must be loaded before refresh")
 
-        print("\nTradeX prediction service initialized")
+            if features is None:
+                features = self.load_features(INFERENCE_FEATURE_FILE)
+            features = self.validate_features(features, require_complete=True)
+            next_date = features["Date"].iloc[0].strftime("%Y-%m-%d")
+            previous = self._snapshot[0]
 
-        print(f"Models loaded: {len(self.models)}")
+            if previous:
+                previous_date = max(p["asOfDate"] for p in previous.values())
+                if next_date < previous_date:
+                    raise ValueError("New prediction snapshot is older than current snapshot")
+                if next_date == previous_date and (
+                    set(previous) == set(STOCKS)
+                    and all(p["asOfDate"] == next_date for p in previous.values())
+                ):
+                    print(f"No new market session: {next_date}")
+                    return False
 
-        print(f"Stocks available: {len(self.predictions)}")
+            # Do not change published state until every forecast succeeds.
+            candidate = self.build_predictions(features)
+            self._snapshot = candidate
+            print(f"Updated predictions for {len(candidate[0])} stocks: {next_date}")
+            return True
 
-    def get_prediction(self, symbol):
+    def initialize(self):
+        """Load trusted models once; recover from valid local feature files."""
+        with self._update_lock:
+            if self.metadata is None or len(self.models) != 4:
+                self.load_models()
 
-        symbol = symbol.strip().upper()
+            if not self.ready:
+                try:
+                    original = self.load_features(FEATURE_FILE)
+                    self._snapshot = self.build_predictions(original)
+                except Exception:
+                    logger.exception("Original feature snapshot unavailable")
 
-        prediction = self.predictions.get(symbol)
+            if INFERENCE_FEATURE_FILE.exists():
+                try:
+                    self.refresh_predictions()
+                except Exception:
+                    logger.exception("Dynamic snapshot rejected; keeping previous forecasts")
 
-        if prediction is None:
+            if not self.ready:
+                raise RuntimeError("No valid prediction snapshot available")
 
-            return None
+            print("\nTradeX prediction service initialized")
+            print(f"Models loaded: {len(self.models)}")
+            print(f"Stocks available: {len(self._snapshot[0])}")
 
-        today = pd.Timestamp.now(
-            tz="Asia/Kolkata"
-        ).date()
-
-        reference_date = pd.Timestamp(
-            prediction["asOfDate"]
-        ).date()
-
+    @staticmethod
+    def with_data_age(prediction):
+        today = pd.Timestamp.now(tz="Asia/Kolkata").date()
+        reference_date = pd.Timestamp(prediction["asOfDate"]).date()
         return {
-
-            **prediction,
-
-            "dataAgeDays": (
-                today - reference_date
-            ).days
+            **deepcopy(prediction),
+            "dataAgeDays": (today - reference_date).days,
         }
 
-    def get_all_predictions(self):
+    def get_prediction(self, symbol):
+        prediction = self._snapshot[0].get(symbol.strip().upper())
+        return self.with_data_age(prediction) if prediction is not None else None
 
+    def get_all_predictions(self):
+        # Capture a single snapshot, even if an update occurs concurrently.
+        snapshot = self._snapshot[0]
         return [
-            self.get_prediction(symbol)
-            for symbol in STOCKS
-            if symbol in self.predictions
+            self.with_data_age(snapshot[symbol])
+            for symbol in STOCKS if symbol in snapshot
         ]
 
     def get_model_information(self):
@@ -505,8 +541,5 @@ class PredictionService:
         }
 
     def unavailable_symbols(self):
-
-        return [
-            symbol for symbol in STOCKS
-            if symbol not in self.predictions
-        ]
+        snapshot = self._snapshot[0]
+        return [symbol for symbol in STOCKS if symbol not in snapshot]
