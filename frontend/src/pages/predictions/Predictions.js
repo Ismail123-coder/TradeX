@@ -44,8 +44,13 @@ function Predictions() {
     models,
     loading,
     modelsLoading,
+    refreshing,
+    modelsRefreshing,
     error,
     modelsError,
+    refreshError,
+    modelsRefreshError,
+    lastFetchedAt,
     modelVersion,
     generatedAt,
     unavailableSymbols,
@@ -62,6 +67,18 @@ function Predictions() {
 
   const selectedSymbol = stock?.symbol || "";
 
+  const isFetching =
+    loading ||
+    modelsLoading ||
+    refreshing ||
+    modelsRefreshing;
+
+  // Calendar-age warning, not exchange-calendar validation
+
+  const isOldSnapshot =
+    Number.isFinite(stock?.dataAgeDays) &&
+    stock.dataAgeDays >= 4;
+
   return (
     <DashboardLayout>
 
@@ -77,15 +94,15 @@ function Predictions() {
           type="button"
           className="btn btn-outline-secondary btn-sm"
           onClick={refresh}
-          disabled={loading || modelsLoading}
+          disabled={isFetching}
         >
           <i
             className="fa-solid fa-rotate me-2"
             aria-hidden="true"
           />
 
-          {loading || modelsLoading
-            ? "Loading..."
+          {isFetching
+            ? "Refreshing..."
             : "Refresh predictions"}
         </button>
 
@@ -94,6 +111,25 @@ function Predictions() {
       <p className="dashboard-subtitle">
         Explore AI-assisted stock market forecasts.
       </p>
+
+      {/* Automatic refresh information */}
+
+      <div className="d-flex justify-content-between flex-wrap gap-2 mb-3">
+
+        <small className="text-muted">
+          <i
+            className="fa-solid fa-clock me-2"
+            aria-hidden="true"
+          />
+
+          Automatic refresh every 5 minutes
+        </small>
+
+        <small className="text-muted">
+          Last API check: {formatDateTime(lastFetchedAt)}
+        </small>
+
+      </div>
 
       {/* Risk disclosure */}
 
@@ -104,53 +140,84 @@ function Predictions() {
         />
 
         AI forecasts are estimates, not guaranteed returns
-        or personalized investment advice. Predictions
-        currently use historical market data snapshots.
+        or personalized investment advice. Forecasts use
+        historical completed-session data, not live
+        intraday prices.
       </div>
 
-      {/* Loading state */}
+      {/* Background refresh warning */}
+
+      {refreshError && (
+        <div className="alert alert-warning mb-3">
+          <strong>Prediction refresh failed.</strong>{" "}
+          Showing the last successfully retrieved forecasts.
+
+          <div className="small mt-1">
+            {refreshError}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-dark mt-2"
+            onClick={refresh}
+            disabled={isFetching}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Model refresh warning */}
+
+      {modelsRefreshError && (
+        <div className="alert alert-warning mb-3">
+          Model performance refresh failed.
+          Showing previously retrieved evaluation results.
+        </div>
+      )}
+
+      {/* Older market snapshot warning */}
+
+      {!loading && !error && isOldSnapshot && (
+        <div className="alert alert-warning mb-3">
+          Market data is {stock.dataAgeDays} calendar
+          days old. Check the reference date before using
+          this forecast. Weekends and market holidays may
+          contribute to the data age.
+        </div>
+      )}
+
+      {/* Initial loading state */}
 
       {loading && (
-
         <div
           className="dashboard-card text-center mb-4"
           role="status"
         >
-
           <div
             className="spinner-border spinner-border-sm me-2"
             aria-hidden="true"
           />
 
           Loading AI predictions...
-
         </div>
-
       )}
 
-      {/* Error state */}
+      {/* Initial error state */}
 
       {!loading && error && (
-
         <div className="alert alert-danger mb-4">
-
-          <i
-            className="fa-solid fa-circle-exclamation me-2"
-            aria-hidden="true"
-          />
-
           {error}
 
           <button
             type="button"
             className="btn btn-sm btn-outline-danger ms-3"
             onClick={refresh}
+            disabled={isFetching}
           >
             Try again
           </button>
-
         </div>
-
       )}
 
       {/* Unavailable stocks */}
@@ -158,12 +225,10 @@ function Predictions() {
       {!loading &&
         !error &&
         unavailableSymbols.length > 0 && (
-
           <div className="alert alert-warning mb-4">
-            Predictions are currently unavailable for:{" "}
+            Predictions unavailable for:{" "}
             {unavailableSymbols.join(", ")}
           </div>
-
         )}
 
       {/* Empty state */}
@@ -171,21 +236,17 @@ function Predictions() {
       {!loading &&
         !error &&
         predictions.length === 0 && (
-
           <section className="dashboard-card mb-4">
             No stock predictions are currently available.
           </section>
-
         )}
 
-      {/* Stock selection and AI Forecast */}
+      {/* Stock selection and forecast */}
 
       {!loading && !error && stock && (
-
         <div className="row g-3 mb-4">
 
           <div className="col-lg-5">
-
             <section className="dashboard-card">
 
               <h3 className="dashboard-card-heading">
@@ -206,18 +267,14 @@ function Predictions() {
                     setSymbol(e.target.value)
                   }
                 >
-
                   {predictions.map((item) => (
-
                     <option
                       key={item.symbol}
                       value={item.symbol}
                     >
                       {item.symbol} - {item.company}
                     </option>
-
                   ))}
-
                 </select>
 
               </div>
@@ -243,6 +300,7 @@ function Predictions() {
 
                 <p className="dashboard-card-subtitle mb-2">
                   <strong>Data age:</strong>{" "}
+
                   {Number.isFinite(stock.dataAgeDays)
                     ? `${stock.dataAgeDays} calendar days`
                     : "Unavailable"}
@@ -250,6 +308,7 @@ function Predictions() {
 
                 <p className="dashboard-card-subtitle mb-0">
                   <strong>Prediction generated:</strong>{" "}
+
                   {formatDateTime(
                     stock.generatedAt || generatedAt
                   )}
@@ -258,10 +317,9 @@ function Predictions() {
               </div>
 
             </section>
-
           </div>
 
-          {/* Forecast component */}
+          {/* AI forecast component */}
 
           <div className="col-lg-7">
 
@@ -274,27 +332,22 @@ function Predictions() {
           </div>
 
         </div>
-
       )}
 
       {/* Model version */}
 
       {!loading && !error && modelVersion && (
-
         <div
           className="dashboard-card-subtitle mb-4"
           style={{ overflowWrap: "anywhere" }}
         >
-
           <i
             className="fa-solid fa-brain me-2"
             aria-hidden="true"
           />
 
           Model version: {modelVersion}
-
         </div>
-
       )}
 
       {/* Model performance */}
@@ -306,7 +359,7 @@ function Predictions() {
         onRetry={refresh}
       />
 
-      {/* Prediction history */}
+      {/* Latest forecast records */}
 
       <PredictionHistory
         predictions={predictions}
@@ -318,11 +371,9 @@ function Predictions() {
       {/* API disclaimer */}
 
       {!loading && !error && disclaimer && (
-
         <p className="dashboard-card-subtitle mt-4 mb-0">
           {disclaimer}
         </p>
-
       )}
 
     </DashboardLayout>
