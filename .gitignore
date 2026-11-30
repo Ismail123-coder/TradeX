@@ -55,3 +55,6 @@ ml-service/reports/gradient_boosting/
 
 # Generated backtesting reports
 ml-service/reports/backtesting/
+
+# Final generated ML evaluation reports
+ml-service/reports/final_evaluation/
