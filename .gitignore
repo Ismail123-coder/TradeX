@@ -49,3 +49,6 @@ ml-service/reports/baseline/
 
 # Generated Random Forest evaluation reports
 ml-service/reports/random_forest/
+
+# Generated Gradient Boosting evaluation reports
+ml-service/reports/gradient_boosting/
