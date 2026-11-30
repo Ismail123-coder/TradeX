@@ -11,6 +11,8 @@ import useMarketData, {
 
 import api from "../../services/api";
 
+const INITIAL_BALANCE_PAISE = 100000000;
+
 const formatCurrency = (value) =>
     Number.isFinite(value)
         ? value.toLocaleString("en-IN", {
@@ -62,7 +64,7 @@ function Holdings() {
         error: marketError,
     } = useMarketData();
 
-    // Retrieve actual holdings from MongoDB
+    // Retrieve holdings and available virtual balance
 
     useEffect(() => {
         let active = true;
@@ -87,9 +89,18 @@ function Holdings() {
 
                 if (
                     !data.success ||
-                    !Array.isArray(data.holdings)
+                    !Number.isSafeInteger(data.virtualBalancePaise) ||
+                    data.virtualBalancePaise < 0 ||
+                    !Array.isArray(data.holdings) ||
+                    !data.holdings.every(
+                        (holding) =>
+                            Number.isSafeInteger(holding.quantity) &&
+                            holding.quantity > 0 &&
+                            Number.isSafeInteger(holding.costBasisPaise) &&
+                            holding.costBasisPaise >= 0
+                    )
                 ) {
-                    throw new Error("Invalid holdings response");
+                    throw new Error("Invalid trading account");
                 }
 
                 setAccount(data);
@@ -123,7 +134,7 @@ function Holdings() {
 
     }, [retry, navigate]);
 
-    // Combine MongoDB holdings with market quotes
+    // Combine MongoDB holdings with market prices
 
     const holdings = (account?.holdings || []).map(
         (holding) => {
@@ -139,9 +150,7 @@ function Holdings() {
                 holding.costBasisPaise / 100;
 
             const avgPrice =
-                quantity > 0
-                    ? investedValue / quantity
-                    : null;
+                investedValue / quantity;
 
             const currentPricePaise =
                 Number.isFinite(quote?.price) &&
@@ -167,7 +176,10 @@ function Holdings() {
 
             const pnl =
                 currentValue !== null
-                    ? currentValue - investedValue
+                    ? (
+                        currentValuePaise -
+                        holding.costBasisPaise
+                    ) / 100
                     : null;
 
             const pnlPercent =
@@ -183,6 +195,10 @@ function Holdings() {
                 currentPrice,
                 investedValue,
                 currentValue,
+                currentValuePaise:
+                    currentValue !== null
+                        ? currentValuePaise
+                        : null,
                 pnl,
                 pnlPercent,
                 lastUpdated: quote?.lastUpdated || null,
@@ -190,36 +206,96 @@ function Holdings() {
         }
     );
 
-    // Calculate portfolio totals
+    // Calculate total invested amount in paise
 
-    const totalInvested = account
-        ? holdings.reduce(
-            (total, stock) => total + stock.investedValue,
+    const totalInvestedPaise = account
+        ? account.holdings.reduce(
+            (total, holding) =>
+                total + holding.costBasisPaise,
             0
         )
         : null;
+
+    const totalInvested =
+        Number.isSafeInteger(totalInvestedPaise)
+            ? totalInvestedPaise / 100
+            : null;
+
+    // Check whether all holdings have valid market prices
 
     const hasCompleteQuotes =
         account !== null &&
         holdings.every(
-            (stock) => Number.isFinite(stock.currentValue)
+            (stock) =>
+                Number.isSafeInteger(stock.currentValuePaise)
         );
 
-    const totalCurrentValue = hasCompleteQuotes
+    // Calculate current portfolio value
+
+    const totalCurrentValuePaise = hasCompleteQuotes
         ? holdings.reduce(
-            (total, stock) => total + stock.currentValue,
+            (total, stock) =>
+                total + stock.currentValuePaise,
             0
         )
         : null;
 
+    const totalCurrentValue =
+        Number.isSafeInteger(totalCurrentValuePaise)
+            ? totalCurrentValuePaise / 100
+            : null;
+
+    // Calculate total unrealized P&L
+
     const totalPnl =
         totalCurrentValue !== null &&
         totalInvested !== null
-            ? totalCurrentValue - totalInvested
+            ? (
+                totalCurrentValuePaise -
+                totalInvestedPaise
+            ) / 100
+            : null;
+
+    // Calculate lifetime realized P&L
+
+    const realizedPnlPaise =
+        account &&
+        Number.isSafeInteger(totalInvestedPaise)
+            ? account.virtualBalancePaise +
+              totalInvestedPaise -
+              INITIAL_BALANCE_PAISE
+            : null;
+
+    const realizedPnl =
+        Number.isSafeInteger(realizedPnlPaise)
+            ? realizedPnlPaise / 100
+            : null;
+
+    // Calculate overall account P&L
+
+    const overallPnl =
+        realizedPnl !== null &&
+        totalPnl !== null
+            ? (
+                realizedPnlPaise +
+                totalCurrentValuePaise -
+                totalInvestedPaise
+            ) / 100
+            : null;
+
+    // Calculate overall account return
+
+    const overallReturn =
+        overallPnl !== null
+            ? (
+                overallPnl /
+                (INITIAL_BALANCE_PAISE / 100)
+            ) * 100
             : null;
 
     const unavailableCount = holdings.filter(
-        (stock) => stock.currentPrice === null
+        (stock) =>
+            !Number.isFinite(stock.currentValue)
     ).length;
 
     // Portfolio summary cards
@@ -240,7 +316,8 @@ function Holdings() {
         },
         {
             title: "REALIZED P&L",
-            value: "Unavailable",
+            value: formatCurrency(realizedPnl),
+            color: getPnlColor(realizedPnl),
         },
     ];
 
@@ -330,8 +407,9 @@ function Holdings() {
                         Market prices are unavailable for{" "}
                         {unavailableCount} holding(s).
 
-                        Portfolio value, overall P&L and allocation
+                        Unrealized P&L and portfolio valuation
                         cannot be calculated completely.
+                        Realized P&L is unaffected.
 
                     </div>
                 )}
@@ -362,6 +440,66 @@ function Holdings() {
                 ))}
 
             </div>
+
+            {/* Overall Account Performance */}
+
+            <section className="portfolio-card mb-4">
+
+                <h3 className="dashboard-card-heading">
+                    Overall account performance
+                </h3>
+
+                <p className="dashboard-card-subtitle">
+                    Lifetime realized and current unrealized
+                    profit and loss.
+                </p>
+
+                <div className="row g-3">
+
+                    <div className="col-md-4">
+
+                        <p className="portfolio-label">
+                            TOTAL REALIZED P&L
+                        </p>
+
+                        <h3 className={getPnlColor(realizedPnl)}>
+                            {formatCurrency(realizedPnl)}
+                        </h3>
+
+                    </div>
+
+                    <div className="col-md-4">
+
+                        <p className="portfolio-label">
+                            OVERALL P&L
+                        </p>
+
+                        <h3 className={getPnlColor(overallPnl)}>
+                            {formatCurrency(overallPnl)}
+                        </h3>
+
+                    </div>
+
+                    <div className="col-md-4">
+
+                        <p className="portfolio-label">
+                            OVERALL ACCOUNT RETURN
+                        </p>
+
+                        <h3 className={getPnlColor(overallReturn)}>
+                            {formatPercent(overallReturn)}
+                        </h3>
+
+                    </div>
+
+                </div>
+
+                <p className="dashboard-card-subtitle mt-3 mb-0">
+                    Account return is measured against the
+                    initial ₹10,00,000 virtual capital.
+                </p>
+
+            </section>
 
             {/* Holdings Table */}
 
@@ -451,6 +589,10 @@ function Holdings() {
 
                                             <td>
                                                 {formatCurrency(stock.currentPrice)}
+
+                                                <small className="d-block text-muted">
+                                                    {formatMarketTime(stock.lastUpdated)}
+                                                </small>
                                             </td>
 
                                             <td>
@@ -489,11 +631,11 @@ function Holdings() {
                                                 aria-hidden="true"
                                             />
 
-                                            <h5>No holdings yet</h5>
+                                            <h5>No holdings available</h5>
 
                                             <p className="dashboard-card-subtitle">
-                                                Purchase your first stock
-                                                to start building your portfolio.
+                                                Purchase stocks to build
+                                                your virtual portfolio.
                                             </p>
 
                                             <Link
