@@ -52,3 +52,6 @@ ml-service/reports/random_forest/
 
 # Generated Gradient Boosting evaluation reports
 ml-service/reports/gradient_boosting/
+
+# Generated backtesting reports
+ml-service/reports/backtesting/
