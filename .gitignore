@@ -40,3 +40,6 @@ ml-service/models/*.h5
 
 # Jupyter Notebook cache
 .ipynb_checkpoints/
+
+# Generated exploratory data analysis reports
+ml-service/reports/eda/
