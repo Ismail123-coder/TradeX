@@ -5,43 +5,31 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 const session = require("express-session");
 
-const { MongoStore } = require(
-  "connect-mongo"
-);
+const { MongoStore } = require("connect-mongo");
 
 const connectDB = require("./config/db");
 
-const authRoute = require(
-  "./routes/AuthRoute"
-);
+// Routes
 
-const marketRoute = require(
-  "./routes/MarketRoute"
-);
+const authRoute = require("./routes/AuthRoute");
 
-const watchlistRoute = require(
-  "./routes/WatchlistRoute"
-);
+const marketRoute = require("./routes/MarketRoute");
 
-const tradingRoute = require(
-  "./routes/TradingRoute"
-);
+const watchlistRoute = require("./routes/WatchlistRoute");
 
-const User = require(
-  "./models/UserModel"
-);
+const tradingRoute = require("./routes/TradingRoute");
 
-const {
-  Watchlist,
-} = require("./models/WatchlistModel");
+const predictionRoute = require("./routes/PredictionRoute");
 
-const PaperHolding = require(
-  "./models/PaperHoldingModel"
-);
+// Models
 
-const PaperOrder = require(
-  "./models/PaperOrderModel"
-);
+const User = require("./models/UserModel");
+
+const { Watchlist } = require("./models/WatchlistModel");
+
+const PaperHolding = require("./models/PaperHoldingModel");
+
+const PaperOrder = require("./models/PaperOrderModel");
 
 const app = express();
 
@@ -115,11 +103,9 @@ const startServer = async () => {
         saveUninitialized: false,
 
         store: MongoStore.create({
-          client:
-            mongoose.connection.getClient(),
+          client: mongoose.connection.getClient(),
 
-          dbName:
-            mongoose.connection.name,
+          dbName: mongoose.connection.name,
 
           collectionName: "sessions",
         }),
@@ -128,70 +114,53 @@ const startServer = async () => {
           httpOnly: true,
 
           secure:
-            process.env.NODE_ENV ===
-            "production",
+            process.env.NODE_ENV === "production",
 
           sameSite: "lax",
 
-          maxAge:
-            8 * 60 * 60 * 1000,
+          maxAge: 8 * 60 * 60 * 1000,
         },
       })
     );
 
     // Authentication security
 
-    app.use(
-      "/api/auth",
-      (req, res, next) => {
-        res.set(
-          "Cache-Control",
-          "no-store"
-        );
+    app.use("/api/auth", (req, res, next) => {
+      res.set("Cache-Control", "no-store");
 
-        if (
-          req.method === "POST" &&
-          req.headers.origin &&
-          req.headers.origin !==
-            process.env.FRONTEND_URL
-        ) {
-          return res.status(403).json({
-            success: false,
-            message: "Origin not allowed",
-          });
-        }
-
-        next();
+      if (
+        req.method === "POST" &&
+        req.headers.origin &&
+        req.headers.origin !== process.env.FRONTEND_URL
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "Origin not allowed",
+        });
       }
-    );
+
+      next();
+    });
 
     // Authentication routes
 
-    app.use(
-      "/api/auth",
-      authRoute
-    );
+    app.use("/api/auth", authRoute);
 
     // Market data routes
 
-    app.use(
-      "/api/market",
-      marketRoute
-    );
+    app.use("/api/market", marketRoute);
 
     // Watchlist routes
 
-    app.use(
-      "/api/watchlist",
-      watchlistRoute
-    );
+    app.use("/api/watchlist", watchlistRoute);
 
     // Paper trading routes
 
-    app.use(
-      "/api/trading",
-      tradingRoute
-    );
+    app.use("/api/trading", tradingRoute);
+
+    // AI/ML prediction routes
+
+    app.use("/api/predictions", predictionRoute);
 
     // Start Express server
 
