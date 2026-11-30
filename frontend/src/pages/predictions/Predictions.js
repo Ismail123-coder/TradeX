@@ -1,15 +1,11 @@
 import React, { useState } from "react";
 
 import DashboardLayout from "../../components/DashboardLayout";
-
 import AIPredictionPreview from "../dashboard/AIPredictionPreview";
-
 import ModelPerformance from "./ModelPerformance";
-
 import PredictionHistory from "./PredictionHistory";
 
 import usePredictions from "../../hooks/usePredictions";
-
 
 const formatCurrency = (value) => {
   if (!Number.isFinite(value)) {
@@ -21,7 +17,6 @@ const formatCurrency = (value) => {
     currency: "INR",
   });
 };
-
 
 const formatDateTime = (value) => {
   if (!value) return "Unavailable";
@@ -41,9 +36,7 @@ const formatDateTime = (value) => {
   );
 };
 
-
 function Predictions() {
-
   const [symbol, setSymbol] = useState("RELIANCE");
 
   const {
@@ -62,15 +55,12 @@ function Predictions() {
     includeModels: true,
   });
 
-  // Find the selected stock from actual API predictions
-
   const stock =
     predictions.find(
       (item) => item.symbol === symbol
     ) || predictions[0] || null;
 
   const selectedSymbol = stock?.symbol || "";
-
 
   return (
     <DashboardLayout>
@@ -105,7 +95,6 @@ function Predictions() {
         Explore AI-assisted stock market forecasts.
       </p>
 
-
       {/* Risk disclosure */}
 
       <div className="paper-trading-banner">
@@ -119,27 +108,30 @@ function Predictions() {
         currently use historical market data snapshots.
       </div>
 
-
       {/* Loading state */}
 
       {loading && (
+
         <div
           className="dashboard-card text-center mb-4"
           role="status"
         >
+
           <div
             className="spinner-border spinner-border-sm me-2"
             aria-hidden="true"
           />
 
           Loading AI predictions...
-        </div>
-      )}
 
+        </div>
+
+      )}
 
       {/* Error state */}
 
       {!loading && error && (
+
         <div className="alert alert-danger mb-4">
 
           <i
@@ -158,8 +150,8 @@ function Predictions() {
           </button>
 
         </div>
-      )}
 
+      )}
 
       {/* Unavailable stocks */}
 
@@ -168,16 +160,13 @@ function Predictions() {
         unavailableSymbols.length > 0 && (
 
           <div className="alert alert-warning mb-4">
-
             Predictions are currently unavailable for:{" "}
-
             {unavailableSymbols.join(", ")}
-
           </div>
+
         )}
 
-
-      {/* Empty prediction state */}
+      {/* Empty state */}
 
       {!loading &&
         !error &&
@@ -189,14 +178,11 @@ function Predictions() {
 
         )}
 
-
-      {/* Stock selection and AI forecast */}
+      {/* Stock selection and AI Forecast */}
 
       {!loading && !error && stock && (
 
         <div className="row g-3 mb-4">
-
-          {/* Stock Selection */}
 
           <div className="col-lg-5">
 
@@ -236,9 +222,6 @@ function Predictions() {
 
               </div>
 
-
-              {/* Actual reference closing price */}
-
               <h3 className="stock-details-price">
                 {formatCurrency(stock.referencePrice)}
               </h3>
@@ -250,9 +233,6 @@ function Predictions() {
               <p className="dashboard-subtitle">
                 {stock.company} · {stock.exchange}
               </p>
-
-
-              {/* Historical data information */}
 
               <div className="border-top pt-3 mt-3">
 
@@ -281,8 +261,7 @@ function Predictions() {
 
           </div>
 
-
-          {/* AI Forecast */}
+          {/* Forecast component */}
 
           <div className="col-lg-7">
 
@@ -298,12 +277,14 @@ function Predictions() {
 
       )}
 
-
       {/* Model version */}
 
       {!loading && !error && modelVersion && (
 
-        <div className="dashboard-card-subtitle mb-4">
+        <div
+          className="dashboard-card-subtitle mb-4"
+          style={{ overflowWrap: "anywhere" }}
+        >
 
           <i
             className="fa-solid fa-brain me-2"
@@ -316,8 +297,7 @@ function Predictions() {
 
       )}
 
-
-      {/* Model Performance */}
+      {/* Model performance */}
 
       <ModelPerformance
         models={models}
@@ -326,13 +306,16 @@ function Predictions() {
         onRetry={refresh}
       />
 
+      {/* Prediction history */}
 
-      {/* Prediction History */}
+      <PredictionHistory
+        predictions={predictions}
+        loading={loading}
+        error={error}
+        onRetry={refresh}
+      />
 
-      <PredictionHistory />
-
-
-      {/* API Disclaimer */}
+      {/* API disclaimer */}
 
       {!loading && !error && disclaimer && (
 
