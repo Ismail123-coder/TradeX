@@ -58,3 +58,7 @@ ml-service/reports/backtesting/
 
 # Final generated ML evaluation reports
 ml-service/reports/final_evaluation/
+
+# Generated ML model artifacts
+ml-service/models/*.joblib
+ml-service/models/model_metadata.json
