@@ -1,70 +1,52 @@
+import asyncio
 import logging
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
-from services.prediction_service import (
-    PredictionService,
-    STOCKS
-)
-
+from services.prediction_service import PredictionService, STOCKS
+from services.scheduler_service import PredictionScheduler
 
 logging.basicConfig(level=logging.INFO)
-
 logger = logging.getLogger("tradex.ml")
 
 prediction_service = PredictionService()
+scheduler = None
 
-
-# Load models when the FastAPI server starts
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
-    global prediction_service
+    global prediction_service, scheduler
 
     service = PredictionService()
+    prediction_service = service
 
     try:
-
-        service.initialize()
-
-        prediction_service = service
-
-        logger.info(
-            "TradeX ML service initialized successfully"
-        )
-
+        await asyncio.to_thread(service.initialize)
+        logger.info("TradeX ML service initialized successfully")
     except Exception:
+        # Keep the service so the scheduler can retry initialization.
+        logger.exception("Unable to initialize prediction service")
 
+    scheduler = PredictionScheduler(service)
+    scheduler.start()
+
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(scheduler.stop)
+        scheduler = None
         prediction_service = PredictionService()
-
-        logger.exception(
-            "Unable to initialize prediction service"
-        )
-
-    yield
-
-    prediction_service = PredictionService()
-
-    logger.info("TradeX ML service stopped")
+        logger.info("TradeX ML service stopped")
 
 
 app = FastAPI(
-
     title="TradeX ML Service",
-
-    description=(
-        "AI-powered stock forecasting service for TradeX"
-    ),
-
+    description="AI-powered stock forecasting service for TradeX",
     version="1.0.0",
-
-    lifespan=lifespan
+    lifespan=lifespan,
 )
-
 
 DISCLAIMER = (
     "Experimental forecasts based on historical data. "
@@ -76,174 +58,98 @@ DISCLAIMER = (
 
 
 def require_models():
-
     if not prediction_service.ready:
-
         raise HTTPException(
-
             status_code=503,
-
-            detail="ML prediction service is unavailable"
+            detail="ML prediction service is unavailable",
         )
 
 
-# Root endpoint
+def snapshot_details(predictions):
+    symbols = {item["symbol"] for item in predictions}
+    dates = [item["asOfDate"] for item in predictions]
+    timestamps = [item["generatedAt"] for item in predictions]
+    return {
+        "generatedAt": max(timestamps, default=None),
+        "latestMarketDate": max(dates, default=None),
+        "unavailableSymbols": [s for s in STOCKS if s not in symbols],
+    }
+
 
 @app.get("/")
 def root():
-
     return {
-
         "success": True,
-
         "message": "TradeX ML Service is running",
-
-        "service": "TradeX AI/ML"
+        "service": "TradeX AI/ML",
     }
 
-
-# Health endpoint
 
 @app.get("/api/health")
 def health_check():
-
-    ready = prediction_service.ready
-
-    available = len(
-        prediction_service.predictions
-    )
-
+    predictions = prediction_service.get_all_predictions()
+    details = snapshot_details(predictions)
+    models_loaded = len(prediction_service.models)
+    ready = bool(predictions) and models_loaded == 4
+    available = len(predictions)
     status = (
-        "unavailable"
-        if not ready
-        else "healthy"
-        if available == len(STOCKS)
-        else "partial"
+        "unavailable" if not ready else
+        "healthy" if available == len(STOCKS) else "partial"
     )
 
     return JSONResponse(
-
         status_code=200 if ready else 503,
-
         content={
-
             "success": ready,
-
             "status": status,
-
             "service": "TradeX ML Service",
-
             "version": "1.0.0",
-
             "modelReady": ready,
-
-            "modelsLoaded": len(
-                prediction_service.models
-            ),
-
+            "modelsLoaded": models_loaded,
             "availableStocks": available,
-
-            "unavailableSymbols": (
-                prediction_service.unavailable_symbols()
-            ),
-
             "dataStatus": "historical_snapshot",
-
-            "generatedAt": prediction_service.generated_at
-        }
+            **details,
+            "scheduler": scheduler.status() if scheduler else None,
+        },
     )
 
-
-# Model information endpoint
 
 @app.get("/api/models")
 def get_models():
-
     require_models()
+    return {"success": True, **prediction_service.get_model_information()}
 
-    return {
-
-        "success": True,
-
-        **prediction_service.get_model_information()
-    }
-
-
-# All stock predictions
 
 @app.get("/api/predictions")
 def get_predictions():
-
     require_models()
-
-    predictions = (
-        prediction_service.get_all_predictions()
-    )
-
+    predictions = prediction_service.get_all_predictions()
     return {
-
         "success": True,
-
         "source": "TradeX ML",
-
         "dataStatus": "historical_snapshot",
-
-        "modelVersion": (
-            prediction_service.metadata["model_version"]
-        ),
-
-        "generatedAt": prediction_service.generated_at,
-
+        "modelVersion": prediction_service.metadata["model_version"],
         "count": len(predictions),
-
         "predictions": predictions,
-
-        "unavailableSymbols": (
-            prediction_service.unavailable_symbols()
-        ),
-
-        "disclaimer": DISCLAIMER
+        **snapshot_details(predictions),
+        "disclaimer": DISCLAIMER,
     }
 
 
-# Individual stock prediction
-
 @app.get("/api/predictions/{symbol}")
 def get_stock_prediction(symbol: str):
-
     symbol = symbol.strip().upper()
-
     if symbol not in STOCKS:
-
-        raise HTTPException(
-
-            status_code=404,
-
-            detail="Unsupported stock symbol"
-        )
+        raise HTTPException(status_code=404, detail="Unsupported stock symbol")
 
     require_models()
-
-    prediction = (
-        prediction_service.get_prediction(symbol)
-    )
-
+    prediction = prediction_service.get_prediction(symbol)
     if prediction is None:
-
-        raise HTTPException(
-
-            status_code=503,
-
-            detail="Stock prediction is unavailable"
-        )
+        raise HTTPException(status_code=503, detail="Stock prediction is unavailable")
 
     return {
-
         "success": True,
-
         "source": "TradeX ML",
-
         "prediction": prediction,
-
-        "disclaimer": DISCLAIMER
+        "disclaimer": DISCLAIMER,
     }
