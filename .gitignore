@@ -16,3 +16,27 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Python virtual environment
+ml-service/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Python environment variables
+ml-service/.env
+
+# Local ML datasets
+ml-service/data/raw/
+ml-service/data/processed/
+
+# Trained ML artifacts
+ml-service/models/*.pkl
+ml-service/models/*.joblib
+ml-service/models/*.keras
+ml-service/models/*.h5
+
+# Jupyter Notebook cache
+.ipynb_checkpoints/
