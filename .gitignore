@@ -43,3 +43,6 @@ ml-service/models/*.h5
 
 # Generated exploratory data analysis reports
 ml-service/reports/eda/
+
+# Generated baseline model evaluation reports
+ml-service/reports/baseline/
