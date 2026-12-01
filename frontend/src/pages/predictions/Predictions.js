@@ -4,7 +4,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 
 import AIPredictionPreview from "../dashboard/AIPredictionPreview";
 
-import ModelPerformance from "./ModelPerformance";
+/*import ModelPerformance from "./ModelPerformance";*/
 import ForecastPerformance from "./ForecastPerformance";
 import PredictionHistory from "./PredictionHistory";
 
@@ -48,15 +48,15 @@ function Predictions() {
     unavailableSymbols,
     generatedAt,
     disclaimer,
-    models,
+    
     loading,
     modelsLoading,
     refreshing,
     modelsRefreshing,
     error,
-    modelsError,
+    
     refreshError,
-    modelsRefreshError,
+    
     lastFetchedAt,
     refresh,
   } = usePredictions();
@@ -451,18 +451,9 @@ function Predictions() {
         </div>
       )}
 
-      {/* Historical holdout performance */}
+     
 
-      <div className="mb-4">
-
-        <ModelPerformance
-          models={models}
-          loading={modelsLoading}
-          error={modelsError || modelsRefreshError}
-          onRetry={refresh}
-        />
-
-      </div>
+      
 
       {/* Actual stored forecast performance */}
 

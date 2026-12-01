@@ -7,9 +7,9 @@ import AI_BRANDING from "../../config/aiBranding";
 const formatCurrency = (value) =>
   Number.isFinite(value)
     ? value.toLocaleString("en-IN", {
-        style: "currency",
-        currency: "INR",
-      })
+      style: "currency",
+      currency: "INR",
+    })
     : "—";
 
 const formatPercentage = (value) =>
@@ -91,7 +91,11 @@ function PredictionCard({
           }}
         >
           <i
-            className="fa-solid fa-brain fs-4"
+            className="fa-solid fa-diamond"
+            style={{
+              fontSize: "20px",
+              color: "#F3C9A5",
+            }}
             aria-hidden="true"
           />
         </div>
@@ -297,13 +301,12 @@ function PredictionCard({
                 </small>
 
                 <h5
-                  className={`mt-2 mb-0 ${
-                    isUp
+                  className={`mt-2 mb-0 ${isUp
                       ? "text-success"
                       : isNonUp
-                      ? "text-danger"
-                      : "text-muted"
-                  }`}
+                        ? "text-danger"
+                        : "text-muted"
+                    }`}
                 >
                   {isUp && (
                     <i
@@ -322,8 +325,8 @@ function PredictionCard({
                   {isUp
                     ? "UP"
                     : isNonUp
-                    ? "NON-UP"
-                    : "Unavailable"}
+                      ? "NON-UP"
+                      : "Unavailable"}
 
                 </h5>
 
