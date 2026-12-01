@@ -25,13 +25,31 @@ const columns = [
   "Symbol",
   "Forecast generated",
   "Market data date",
+  "Target date",
   "Horizon",
-  "Estimated close",
+  "Estimated price",
   "Actual close",
+  "Predicted return",
+  "Actual return",
   "Direction",
+  "Prediction error",
   "Model",
   "Outcome",
 ];
+
+const STATUS_LABELS = {
+  NOT_EVALUATED: "Not evaluated",
+  EVALUATED: "Evaluated",
+  UNVERIFIABLE: "Unverifiable",
+};
+
+const TIMING_LABELS = {
+  PROSPECTIVE: "Prospective (timing)",
+  RETROSPECTIVE: "Retrospective",
+  UNKNOWN: "Unknown timing",
+};
+
+// Formatting helpers
 
 const formatCurrency = (value) => {
   if (!Number.isFinite(value)) return "—";
@@ -42,12 +60,20 @@ const formatCurrency = (value) => {
   });
 };
 
+const formatPercentage = (value) => {
+  if (!Number.isFinite(value)) return "—";
+
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+};
+
 const formatDateTime = (value) => {
   if (!value) return "—";
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
 
   return (
     date.toLocaleString("en-IN", {
@@ -58,11 +84,364 @@ const formatDateTime = (value) => {
   );
 };
 
-const STATUS_LABELS = {
-  NOT_EVALUATED: "Not evaluated",
-  EVALUATED: "Evaluated",
-  UNVERIFIABLE: "Unverifiable",
+const getReturnClass = (value) => {
+  if (!Number.isFinite(value)) {
+    return "text-muted";
+  }
+
+  if (value > 0) {
+    return "text-success fw-semibold";
+  }
+
+  if (value < 0) {
+    return "text-danger fw-semibold";
+  }
+
+  return "text-dark";
 };
+
+const getDirectionClass = (direction) => {
+  if (direction === "UP") {
+    return "text-success fw-semibold";
+  }
+
+  if (direction === "NON-UP") {
+    return "text-danger fw-semibold";
+  }
+
+  return "text-muted";
+};
+
+const getStatusClass = (status) => {
+  switch (status) {
+    case "EVALUATED":
+      return "badge bg-success";
+
+    case "UNVERIFIABLE":
+      return "badge bg-warning text-dark";
+
+    default:
+      return "badge bg-light text-dark border";
+  }
+};
+
+const getTimingClass = (timing) => {
+  switch (timing) {
+    case "PROSPECTIVE":
+      return "badge bg-light text-success border";
+
+    case "RETROSPECTIVE":
+      return "badge bg-warning text-dark";
+
+    default:
+      return "badge bg-secondary";
+  }
+};
+
+// Reusable prediction history row
+
+function PredictionHistoryRow({ record }) {
+  const isEvaluated =
+    record.evaluationStatus === "EVALUATED" &&
+    Boolean(record.evaluation);
+
+  const evaluation = isEvaluated
+    ? record.evaluation
+    : null;
+
+  return (
+    <tr>
+
+      {/* Stock information */}
+
+      <td>
+        <strong>{record.symbol}</strong>
+
+        <div className="small text-muted">
+          {record.company}
+        </div>
+      </td>
+
+      {/* Forecast timestamps */}
+
+      <td>
+        {formatDateTime(record.generatedAt)}
+
+        <div className="small text-muted">
+          Saved: {formatDateTime(record.createdAt)}
+        </div>
+      </td>
+
+      {/* Reference date */}
+
+      <td>
+        {record.asOfDate || "—"}
+      </td>
+
+      {/* Target trading date */}
+
+      <td>
+        {evaluation?.targetDate || "—"}
+      </td>
+
+      {/* Forecast horizon */}
+
+      <td>
+        {record.horizon}{" "}
+        {record.horizon === 1 ? "Day" : "Days"}
+      </td>
+
+      {/* Predicted implied price */}
+
+      <td>
+        <strong>
+          {formatCurrency(record.predictedPrice)}
+        </strong>
+      </td>
+
+      {/* Actual provider closing price */}
+
+      <td>
+        {formatCurrency(evaluation?.actualClose)}
+      </td>
+
+      {/* Predicted return */}
+
+      <td>
+        <span
+          className={getReturnClass(
+            record.predictedReturnPct
+          )}
+        >
+          {formatPercentage(
+            record.predictedReturnPct
+          )}
+        </span>
+      </td>
+
+      {/* Actual adjusted return */}
+
+      <td>
+        <span
+          className={getReturnClass(
+            evaluation?.actualReturnPct
+          )}
+        >
+          {formatPercentage(
+            evaluation?.actualReturnPct
+          )}
+        </span>
+      </td>
+
+      {/* Predicted and actual direction */}
+
+      <td>
+
+        <div className="small text-muted">
+          Predicted
+        </div>
+
+        <div
+          className={getDirectionClass(
+            record.direction
+          )}
+        >
+          {record.direction || "—"}
+        </div>
+
+        {isEvaluated && (
+          <div className="mt-2">
+
+            <div className="small text-muted">
+              Actual
+            </div>
+
+            <span
+              className={getDirectionClass(
+                evaluation.actualDirection
+              )}
+            >
+              {evaluation.actualDirection || "—"}
+            </span>
+
+          </div>
+        )}
+
+      </td>
+
+      {/* Absolute return prediction error */}
+
+      <td>
+        {Number.isFinite(
+          evaluation?.absoluteErrorPctPoints
+        )
+          ? `${evaluation.absoluteErrorPctPoints.toFixed(2)} pp`
+          : "—"}
+      </td>
+
+      {/* Technical model information */}
+
+      <td>
+
+        <div>
+          {record.returnModel || "—"}
+        </div>
+
+        <small className="text-muted">
+          Direction:{" "}
+          {record.directionModel || "—"}
+        </small>
+
+        {record.modelVersion && (
+          <div
+            className="small text-muted"
+            style={{
+              overflowWrap: "anywhere",
+            }}
+          >
+            Version: {record.modelVersion}
+          </div>
+        )}
+
+      </td>
+
+      {/* Evaluation outcome */}
+
+      <td>
+
+        <span
+          className={getStatusClass(
+            record.evaluationStatus
+          )}
+        >
+          {STATUS_LABELS[
+            record.evaluationStatus
+          ] || "Unavailable"}
+        </span>
+
+        {isEvaluated && (
+          <>
+
+            {/* Direction correctness */}
+
+            <div className="mt-2">
+
+              {evaluation.directionCorrect === true && (
+                <span className="text-success fw-semibold">
+
+                  <i
+                    className="fa-solid fa-circle-check me-1"
+                    aria-hidden="true"
+                  />
+
+                  Correct
+
+                </span>
+              )}
+
+              {evaluation.directionCorrect === false && (
+                <span className="text-danger fw-semibold">
+
+                  <i
+                    className="fa-solid fa-circle-xmark me-1"
+                    aria-hidden="true"
+                  />
+
+                  Incorrect
+
+                </span>
+              )}
+
+              {typeof evaluation.directionCorrect !==
+                "boolean" && (
+                <span className="text-muted">
+                  Direction unavailable
+                </span>
+              )}
+
+            </div>
+
+            {/* Forecast timing */}
+
+            <div className="mt-2">
+
+              <span
+                className={getTimingClass(
+                  evaluation.forecastTiming
+                )}
+              >
+                {TIMING_LABELS[
+                  evaluation.forecastTiming
+                ] || "Unknown timing"}
+              </span>
+
+            </div>
+
+            {/* Evaluation timestamp */}
+
+            <div className="small text-muted mt-2">
+
+              Evaluated:{" "}
+              {formatDateTime(
+                evaluation.evaluatedAt
+              )}
+
+            </div>
+
+            {/* Actual data source */}
+
+            {evaluation.source && (
+              <div className="small text-muted mt-1">
+                Source: {evaluation.source}
+              </div>
+            )}
+
+          </>
+        )}
+
+        {/* Pending evaluation */}
+
+        {record.evaluationStatus ===
+          "NOT_EVALUATED" && (
+
+          <div className="small text-muted mt-2">
+            Awaiting outcome evaluation
+          </div>
+
+        )}
+
+        {/* Unverifiable outcome */}
+
+        {record.evaluationStatus ===
+          "UNVERIFIABLE" && (
+
+          <div className="small text-muted mt-2">
+
+            {record.evaluation?.reason ||
+              "Outcome could not be verified."}
+
+          </div>
+
+        )}
+
+        {/* Inconsistent API data */}
+
+        {record.evaluationStatus === "EVALUATED" &&
+          !evaluation && (
+
+          <div className="small text-warning mt-2">
+            Evaluation details unavailable
+          </div>
+
+        )}
+
+      </td>
+
+    </tr>
+  );
+}
+
+// Main history component
 
 function PredictionHistory() {
   const navigate = useNavigate();
@@ -76,9 +455,11 @@ function PredictionHistory() {
     page: 1,
   });
 
-  const [filterError, setFilterError] = useState("");
+  const [filterError, setFilterError] =
+    useState("");
 
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshKey, setRefreshKey] =
+    useState(0);
 
   const [history, setHistory] = useState({
     key: "",
@@ -91,7 +472,9 @@ function PredictionHistory() {
   const queryKey = JSON.stringify(query);
 
   const current =
-    history.key === queryKey ? history : null;
+    history.key === queryKey
+      ? history
+      : null;
 
   const data = current?.data || null;
 
@@ -111,7 +494,7 @@ function PredictionHistory() {
   const refreshError =
     data ? current?.error || "" : "";
 
-  // Retrieve persistent prediction history
+  // Retrieve prediction history
 
   useEffect(() => {
     let active = true;
@@ -195,6 +578,8 @@ function PredictionHistory() {
       } catch (error) {
         if (!active) return;
 
+        // Handle expired sessions
+
         if (error.response?.status === 401) {
           sessionExpired = true;
 
@@ -208,6 +593,8 @@ function PredictionHistory() {
 
           return;
         }
+
+        // Preserve previous successful response
 
         setHistory((previous) => ({
           ...previous,
@@ -241,7 +628,7 @@ function PredictionHistory() {
 
   }, [navigate, query, queryKey, refreshKey]);
 
-  // Update filter values
+  // Filter handlers
 
   const handleFilterChange = (event) => {
     const { name, value } = event.target;
@@ -253,8 +640,6 @@ function PredictionHistory() {
 
     setFilterError("");
   };
-
-  // Apply filters
 
   const handleApplyFilters = (event) => {
     event.preventDefault();
@@ -279,8 +664,6 @@ function PredictionHistory() {
     });
   };
 
-  // Reset filters
-
   const handleResetFilters = () => {
     setFilters({ ...INITIAL_FILTERS });
 
@@ -298,7 +681,7 @@ function PredictionHistory() {
     setRefreshKey((previous) => previous + 1);
   };
 
-  // Change pagination page
+  // Pagination
 
   const changePage = (page) => {
     if (page < 1 || page > 1000) return;
@@ -326,6 +709,7 @@ function PredictionHistory() {
           onClick={refreshHistory}
           disabled={loading || refreshing}
         >
+
           <i
             className="fa-solid fa-rotate me-2"
             aria-hidden="true"
@@ -334,13 +718,16 @@ function PredictionHistory() {
           {refreshing
             ? "Refreshing..."
             : "Refresh history"}
+
         </button>
 
       </div>
 
       <p className="dashboard-card-subtitle">
-        View previously generated and permanently
-        stored ML forecasts.
+
+        View previously generated forecasts and
+        evaluated market outcomes.
+
       </p>
 
       <div className="d-flex justify-content-between flex-wrap gap-2 mb-3">
@@ -350,20 +737,25 @@ function PredictionHistory() {
         </small>
 
         <small className="text-muted">
-          Last API check:{" "}
+          Last successful API check:{" "}
           {formatDateTime(current?.fetchedAt)}
         </small>
 
       </div>
 
+      {/* Information banner */}
+
       <div className="paper-trading-banner mb-3">
+
         <i
           className="fa-solid fa-circle-info me-2"
           aria-hidden="true"
         />
 
-        Actual market outcome evaluation is not
-        enabled yet.
+        Forecast outcomes are evaluated automatically
+        after the required trading sessions have
+        completed and historical data becomes available.
+
       </div>
 
       {/* Filters */}
@@ -375,7 +767,7 @@ function PredictionHistory() {
 
         <div className="row g-3">
 
-          {/* Stock filter */}
+          {/* Stock */}
 
           <div className="col-xl-2 col-md-4 col-sm-6">
 
@@ -393,6 +785,7 @@ function PredictionHistory() {
               value={filters.symbol}
               onChange={handleFilterChange}
             >
+
               <option value="">All stocks</option>
 
               {STOCKS.map((symbol) => (
@@ -400,11 +793,12 @@ function PredictionHistory() {
                   {symbol}
                 </option>
               ))}
+
             </select>
 
           </div>
 
-          {/* Horizon filter */}
+          {/* Horizon */}
 
           <div className="col-xl-2 col-md-4 col-sm-6">
 
@@ -422,14 +816,18 @@ function PredictionHistory() {
               value={filters.horizon}
               onChange={handleFilterChange}
             >
+
               <option value="">All horizons</option>
+
               <option value="1">1 Day</option>
+
               <option value="5">5 Days</option>
+
             </select>
 
           </div>
 
-          {/* Status filter */}
+          {/* Evaluation status */}
 
           <div className="col-xl-2 col-md-4 col-sm-6">
 
@@ -447,6 +845,7 @@ function PredictionHistory() {
               value={filters.status}
               onChange={handleFilterChange}
             >
+
               <option value="">All statuses</option>
 
               <option value="NOT_EVALUATED">
@@ -460,6 +859,7 @@ function PredictionHistory() {
               <option value="UNVERIFIABLE">
                 Unverifiable
               </option>
+
             </select>
 
           </div>
@@ -522,6 +922,8 @@ function PredictionHistory() {
           </p>
         )}
 
+        {/* Filter actions */}
+
         <div className="d-flex flex-wrap gap-2 mt-3">
 
           <button
@@ -529,12 +931,14 @@ function PredictionHistory() {
             className="btn btn-dark btn-sm"
             disabled={loading || refreshing}
           >
+
             <i
               className="fa-solid fa-filter me-2"
               aria-hidden="true"
             />
 
             Apply filters
+
           </button>
 
           <button
@@ -550,9 +954,10 @@ function PredictionHistory() {
 
       </form>
 
-      {/* Error states */}
+      {/* Initial error */}
 
       {!loading && error && (
+
         <div className="alert alert-danger">
 
           {error}
@@ -566,9 +971,13 @@ function PredictionHistory() {
           </button>
 
         </div>
+
       )}
 
+      {/* Refresh failure */}
+
       {refreshError && (
+
         <div className="alert alert-warning">
 
           History refresh failed. Showing the last
@@ -579,15 +988,20 @@ function PredictionHistory() {
           </div>
 
         </div>
+
       )}
 
-      {/* History table */}
+      {/* Prediction history table */}
 
       <div className="table-responsive">
 
-        <table className="table align-middle market-table">
+        <table
+          className="table align-middle market-table"
+          style={{ minWidth: "1450px" }}
+        >
 
           <thead>
+
             <tr>
               {columns.map((column) => (
                 <th scope="col" key={column}>
@@ -595,47 +1009,56 @@ function PredictionHistory() {
                 </th>
               ))}
             </tr>
+
           </thead>
 
           <tbody>
 
-            {/* Loading */}
+            {/* Loading state */}
 
             {loading && (
               <tr>
+
                 <td
                   colSpan={columns.length}
                   className="text-center py-5"
                 >
+
                   <div
                     className="spinner-border spinner-border-sm me-2"
                     aria-hidden="true"
                   />
 
                   Loading prediction history...
+
                 </td>
+
               </tr>
             )}
 
-            {/* Error */}
+            {/* Error state */}
 
             {!loading && error && (
               <tr>
+
                 <td
                   colSpan={columns.length}
                   className="text-center py-4 text-muted"
                 >
                   Prediction history is currently unavailable.
                 </td>
+
               </tr>
             )}
 
-            {/* Empty records */}
+            {/* Empty state */}
 
             {!loading &&
               !error &&
               records.length === 0 && (
+
                 <tr>
+
                   <td
                     colSpan={columns.length}
                     className="text-center py-5"
@@ -651,141 +1074,30 @@ function PredictionHistory() {
                     </p>
 
                     <small className="text-muted">
+
                       Try changing the selected filters.
-                      New forecasts will appear after
-                      database synchronization.
+                      New forecasts and outcomes will
+                      appear after synchronization
+                      and evaluation.
+
                     </small>
 
                   </td>
+
                 </tr>
+
               )}
 
             {/* Database records */}
 
-            {!loading && !error &&
+            {!loading &&
+              !error &&
               records.map((record) => (
 
-                <tr key={record._id}>
-
-                  <td>
-                    <strong>{record.symbol}</strong>
-
-                    <div className="small text-muted">
-                      {record.company}
-                    </div>
-                  </td>
-
-                  <td>
-                    {formatDateTime(record.generatedAt)}
-
-                    <div className="small text-muted">
-                      Saved:{" "}
-                      {formatDateTime(record.createdAt)}
-                    </div>
-                  </td>
-
-                  <td>
-                    {record.asOfDate || "—"}
-                  </td>
-
-                  <td>
-                    {record.horizon}{" "}
-                    {record.horizon === 1
-                      ? "Day"
-                      : "Days"}
-                  </td>
-
-                  <td>
-                    <strong>
-                      {formatCurrency(
-                        record.predictedPrice
-                      )}
-                    </strong>
-                  </td>
-
-                  {/* Outcome evaluation pending */}
-
-                  <td className="text-muted">
-                    —
-                  </td>
-
-                  <td>
-
-                    <span
-                      className={
-                        record.direction === "UP"
-                          ? "text-success fw-semibold"
-                          : record.direction === "NON-UP"
-                          ? "text-danger fw-semibold"
-                          : "text-muted"
-                      }
-                    >
-                      {record.direction || "Unavailable"}
-                    </span>
-
-                    {Number.isFinite(
-                      record.predictedReturnPct
-                    ) && (
-                      <div className="small text-muted">
-
-                        {record.predictedReturnPct > 0
-                          ? "+"
-                          : ""}
-
-                        {record.predictedReturnPct.toFixed(2)}%
-
-                      </div>
-                    )}
-
-                  </td>
-
-                  {/* Model information */}
-
-                  <td>
-
-                    <div>
-                      {record.returnModel || "—"}
-                    </div>
-
-                    <small className="text-muted">
-                      Direction:{" "}
-                      {record.directionModel || "—"}
-                    </small>
-
-                    {record.modelVersion && (
-                      <div
-                        className="small text-muted"
-                        style={{
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        Version: {record.modelVersion}
-                      </div>
-                    )}
-
-                  </td>
-
-                  {/* Evaluation status */}
-
-                  <td>
-                    <span
-                      className={
-                        record.evaluationStatus ===
-                        "EVALUATED"
-                          ? "badge bg-success"
-                          : record.evaluationStatus ===
-                            "UNVERIFIABLE"
-                          ? "badge bg-warning text-dark"
-                          : "badge bg-light text-dark border"
-                      }
-                    >
-                      {STATUS_LABELS[
-                        record.evaluationStatus
-                      ] || "Unavailable"}
-                    </span>
-                  </td>
-
-                </tr>
+                <PredictionHistoryRow
+                  key={record._id}
+                  record={record}
+                />
 
               ))}
 
@@ -804,6 +1116,7 @@ function PredictionHistory() {
           <div>
 
             <p className="dashboard-card-subtitle mb-1">
+
               Showing {records.length} of{" "}
 
               {pagination.totalRecords.toLocaleString(
@@ -811,11 +1124,15 @@ function PredictionHistory() {
               )}{" "}
 
               matching records
+
             </p>
 
             <small className="text-muted">
+
               Page {pagination.page} of{" "}
+
               {Math.max(1, pagination.totalPages)}
+
             </small>
 
           </div>
@@ -833,12 +1150,14 @@ function PredictionHistory() {
                 changePage(pagination.page - 1)
               }
             >
+
               <i
                 className="fa-solid fa-chevron-left me-2"
                 aria-hidden="true"
               />
 
               Previous
+
             </button>
 
             <button
@@ -852,12 +1171,14 @@ function PredictionHistory() {
                 changePage(pagination.page + 1)
               }
             >
+
               Next
 
               <i
                 className="fa-solid fa-chevron-right ms-2"
                 aria-hidden="true"
               />
+
             </button>
 
           </div>
@@ -866,11 +1187,44 @@ function PredictionHistory() {
 
       )}
 
-      <p className="dashboard-card-subtitle mt-3 mb-0">
-        Historical forecasts are experimental estimates.
-        Actual closing prices and prediction accuracy
-        will be available after verified outcome evaluation.
-      </p>
+      {/* Evaluation methodology */}
+
+      <div className="mt-4">
+
+        <p className="dashboard-card-subtitle mb-2">
+
+          Actual returns use adjusted closing prices.
+          Estimated prices are implied reference prices
+          and may not be directly comparable with
+          provider closing prices.
+
+        </p>
+
+        <p className="dashboard-card-subtitle mb-2">
+
+          Prediction error is measured in percentage
+          points (pp). Correct and Incorrect refer to
+          direction prediction, not exact price accuracy.
+
+        </p>
+
+        <p className="dashboard-card-subtitle mb-2">
+
+          Prospective timing indicates that a forecast
+          was generated and stored before the first
+          target trading session opened. Retrospective
+          forecasts are reported separately.
+
+        </p>
+
+        <p className="dashboard-card-subtitle mb-0">
+
+          Forecasts are experimental and intended for
+          educational and paper trading purposes only.
+
+        </p>
+
+      </div>
 
     </section>
   );
