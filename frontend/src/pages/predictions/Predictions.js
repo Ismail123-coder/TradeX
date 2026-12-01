@@ -1,31 +1,34 @@
 import React, { useState } from "react";
 
 import DashboardLayout from "../../components/DashboardLayout";
+
 import AIPredictionPreview from "../dashboard/AIPredictionPreview";
+
 import ModelPerformance from "./ModelPerformance";
+import ForecastPerformance from "./ForecastPerformance";
 import PredictionHistory from "./PredictionHistory";
 
 import usePredictions from "../../hooks/usePredictions";
-import ForecastPerformance from "./ForecastPerformance";
 
-const formatCurrency = (value) => {
-  if (!Number.isFinite(value)) {
-    return "Unavailable";
-  }
+import AI_BRANDING from "../../config/aiBranding";
 
-  return value.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
-};
+// Formatting helpers
+
+const formatCurrency = (value) =>
+  Number.isFinite(value)
+    ? value.toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+      })
+    : "—";
 
 const formatDateTime = (value) => {
-  if (!value) return "Unavailable";
+  if (!value) return "—";
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Unavailable";
+    return "—";
   }
 
   return (
@@ -42,6 +45,9 @@ function Predictions() {
 
   const {
     predictions,
+    unavailableSymbols,
+    generatedAt,
+    disclaimer,
     models,
     loading,
     modelsLoading,
@@ -52,29 +58,27 @@ function Predictions() {
     refreshError,
     modelsRefreshError,
     lastFetchedAt,
-    modelVersion,
-    generatedAt,
-    unavailableSymbols,
-    disclaimer,
     refresh,
-  } = usePredictions({
-    includeModels: true,
-  });
+  } = usePredictions();
+
+  const availablePredictions = Array.isArray(predictions)
+    ? predictions
+    : [];
 
   const stock =
-    predictions.find(
+    availablePredictions.find(
       (item) => item.symbol === symbol
-    ) || predictions[0] || null;
+    ) ||
+    availablePredictions[0] ||
+    null;
 
-  const selectedSymbol = stock?.symbol || "";
+  const selectedSymbol = stock?.symbol || symbol;
 
   const isFetching =
     loading ||
     modelsLoading ||
     refreshing ||
     modelsRefreshing;
-
-  // Calendar-age warning, not exchange-calendar validation
 
   const isOldSnapshot =
     Number.isFinite(stock?.dataAgeDays) &&
@@ -83,17 +87,60 @@ function Predictions() {
   return (
     <DashboardLayout>
 
-      {/* Page heading */}
+      {/* TradeX Intelligence page header */}
 
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-2">
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
-        <h2 className="dashboard-heading mb-0">
-          AI Predictions
-        </h2>
+        <div className="d-flex align-items-center gap-3">
+
+          {/* TradeX brand logo */}
+
+          <div
+            className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+            style={{
+              width: "56px",
+              height: "56px",
+              backgroundColor: "#171a20",
+            }}
+          >
+            <i
+              className="fa-solid fa-diamond"
+              style={{
+                fontSize: "30px",
+                color: "#F3C9A5",
+              }}
+              aria-hidden="true"
+            />
+          </div>
+
+          <div>
+
+            <div className="d-flex align-items-center flex-wrap gap-2">
+
+              <h2 className="mb-0">
+                {AI_BRANDING.name}
+              </h2>
+
+              <span className="badge bg-light text-dark border">
+                {AI_BRANDING.shortName}{" "}
+                {AI_BRANDING.version}
+              </span>
+
+            </div>
+
+            <p className="text-muted mt-1 mb-0">
+              {AI_BRANDING.tagline}
+            </p>
+
+          </div>
+
+        </div>
+
+        {/* Refresh button */}
 
         <button
           type="button"
-          className="btn btn-outline-secondary btn-sm"
+          className="btn btn-outline-secondary"
           onClick={refresh}
           disabled={isFetching}
         >
@@ -109,11 +156,7 @@ function Predictions() {
 
       </div>
 
-      <p className="dashboard-subtitle">
-        Explore AI-assisted stock market forecasts.
-      </p>
-
-      {/* Automatic refresh information */}
+      {/* API status information */}
 
       <div className="d-flex justify-content-between flex-wrap gap-2 mb-3">
 
@@ -123,204 +166,277 @@ function Predictions() {
             aria-hidden="true"
           />
 
-          Automatic refresh every 5 minutes
+          Automatic forecast check every 5 minutes
         </small>
 
         <small className="text-muted">
-          Last API check: {formatDateTime(lastFetchedAt)}
+          Last successful API check:{" "}
+          {formatDateTime(lastFetchedAt)}
         </small>
 
       </div>
 
-      {/* Risk disclosure */}
+      {/* Risk disclaimer */}
 
-      <div className="paper-trading-banner">
+      <div className="paper-trading-banner mb-4">
+
         <i
           className="fa-solid fa-circle-info me-2"
           aria-hidden="true"
         />
 
-        AI forecasts are estimates, not guaranteed returns
-        or personalized investment advice. Forecasts use
-        historical completed-session data, not live
-        intraday prices.
+        {AI_BRANDING.name} provides experimental
+        market forecasts based on historical data.
+        Forecasts are intended for educational
+        and paper trading purposes only.
+
       </div>
 
-      {/* Background refresh warning */}
+      {/* Background refresh failure */}
 
       {refreshError && (
-        <div className="alert alert-warning mb-3">
-          <strong>Prediction refresh failed.</strong>{" "}
-          Showing the last successfully retrieved forecasts.
+        <div className="alert alert-warning">
+          Forecast refresh failed. Showing the last
+          successfully retrieved predictions.
+        </div>
+      )}
 
-          <div className="small mt-1">
-            {refreshError}
+      {/* Older market snapshot */}
+
+      {isOldSnapshot && (
+        <div className="alert alert-warning">
+          The selected forecast uses market data from{" "}
+          {stock.asOfDate}. Reference data is{" "}
+          {stock.dataAgeDays} calendar days old.
+        </div>
+      )}
+
+      {/* Unavailable stock predictions */}
+
+      {Array.isArray(unavailableSymbols) &&
+        unavailableSymbols.length > 0 && (
+
+          <div className="alert alert-warning small">
+
+            Forecasts temporarily unavailable for:{" "}
+
+            {unavailableSymbols.join(", ")}
+
           </div>
 
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-dark mt-2"
-            onClick={refresh}
-            disabled={isFetching}
-          >
-            Try again
-          </button>
-        </div>
+        )}
+
+      {/* Loading state */}
+
+      {loading && !stock && (
+        <section className="dashboard-card mb-4">
+
+          <div className="text-center py-5">
+
+            <div
+              className="spinner-border spinner-border-sm me-2"
+              aria-hidden="true"
+            />
+
+            Loading TradeX Intelligence forecasts...
+
+          </div>
+
+        </section>
       )}
 
-      {/* Model refresh warning */}
+      {/* Error state */}
 
-      {modelsRefreshError && (
-        <div className="alert alert-warning mb-3">
-          Model performance refresh failed.
-          Showing previously retrieved evaluation results.
-        </div>
-      )}
-
-      {/* Older market snapshot warning */}
-
-      {!loading && !error && isOldSnapshot && (
-        <div className="alert alert-warning mb-3">
-          Market data is {stock.dataAgeDays} calendar
-          days old. Check the reference date before using
-          this forecast. Weekends and market holidays may
-          contribute to the data age.
-        </div>
-      )}
-
-      {/* Initial loading state */}
-
-      {loading && (
-        <div
-          className="dashboard-card text-center mb-4"
-          role="status"
-        >
-          <div
-            className="spinner-border spinner-border-sm me-2"
-            aria-hidden="true"
-          />
-
-          Loading AI predictions...
-        </div>
-      )}
-
-      {/* Initial error state */}
-
-      {!loading && error && (
+      {!loading && error && !stock && (
         <div className="alert alert-danger mb-4">
+
           {error}
 
           <button
             type="button"
             className="btn btn-sm btn-outline-danger ms-3"
             onClick={refresh}
-            disabled={isFetching}
           >
             Try again
           </button>
+
         </div>
       )}
 
-      {/* Unavailable stocks */}
+      {/* Empty forecast state */}
 
-      {!loading &&
-        !error &&
-        unavailableSymbols.length > 0 && (
-          <div className="alert alert-warning mb-4">
-            Predictions unavailable for:{" "}
-            {unavailableSymbols.join(", ")}
+      {!loading && !error && !stock && (
+        <section className="dashboard-card mb-4">
+
+          <div className="text-center py-5">
+
+            <i
+              className="fa-solid fa-chart-line fa-2x text-muted mb-3"
+              aria-hidden="true"
+            />
+
+            <p className="text-muted mb-0">
+              AI forecasts are currently unavailable.
+            </p>
+
           </div>
-        )}
 
-      {/* Empty state */}
+        </section>
+      )}
 
-      {!loading &&
-        !error &&
-        predictions.length === 0 && (
-          <section className="dashboard-card mb-4">
-            No stock predictions are currently available.
-          </section>
-        )}
+      {/* Stock information and AI forecast */}
 
-      {/* Stock selection and forecast */}
-
-      {!loading && !error && stock && (
+      {stock && (
         <div className="row g-3 mb-4">
 
+          {/* Stock selection */}
+
           <div className="col-lg-5">
-            <section className="dashboard-card">
+
+            <section className="dashboard-card h-100">
 
               <h3 className="dashboard-card-heading">
-                Select stock
+                Market overview
               </h3>
 
-              <div className="auth-form-group">
+              <p className="dashboard-card-subtitle">
+                Select a supported stock to explore
+                its AI-powered market forecast.
+              </p>
 
-                <label htmlFor="predictionStock">
-                  Stock symbol
+              <div className="mb-4">
+
+                <label
+                  htmlFor="predictionStock"
+                  className="form-label"
+                >
+                  Select stock
                 </label>
 
                 <select
                   id="predictionStock"
                   className="form-select auth-input"
                   value={selectedSymbol}
-                  onChange={(e) =>
-                    setSymbol(e.target.value)
+                  onChange={(event) =>
+                    setSymbol(event.target.value)
                   }
                 >
-                  {predictions.map((item) => (
+
+                  {availablePredictions.map((item) => (
                     <option
                       key={item.symbol}
                       value={item.symbol}
                     >
-                      {item.symbol} - {item.company}
+                      {item.symbol} — {item.company}
                     </option>
                   ))}
+
                 </select>
 
               </div>
 
-              <h3 className="stock-details-price">
-                {formatCurrency(stock.referencePrice)}
-              </h3>
+              {/* Selected stock information */}
 
-              <p className="dashboard-card-subtitle mt-2">
-                Reference closing price · Historical snapshot
-              </p>
+              <div className="border rounded-3 p-3 mb-4">
 
-              <p className="dashboard-subtitle">
-                {stock.company} · {stock.exchange}
-              </p>
+                <div className="d-flex justify-content-between align-items-center gap-2">
 
-              <div className="border-top pt-3 mt-3">
+                  <strong className="fs-5">
+                    {stock.symbol}
+                  </strong>
 
-                <p className="dashboard-card-subtitle mb-2">
-                  <strong>Market data date:</strong>{" "}
-                  {stock.asOfDate || "Unavailable"}
+                  <span className="badge bg-light text-dark border">
+                    {stock.exchange || "NSE"}
+                  </span>
+
+                </div>
+
+                <p className="small text-muted mt-1 mb-3">
+                  {stock.company}
                 </p>
 
-                <p className="dashboard-card-subtitle mb-2">
-                  <strong>Data age:</strong>{" "}
+                <small className="text-muted">
+                  Reference close
+                </small>
 
+                <h2 className="mt-1 mb-0">
+                  {formatCurrency(stock.referencePrice)}
+                </h2>
+
+              </div>
+
+              {/* Historical data details */}
+
+              <div className="d-flex justify-content-between gap-3 border-bottom py-3">
+
+                <small className="text-muted">
+                  Market reference date
+                </small>
+
+                <small className="fw-semibold">
+                  {stock.asOfDate || "—"}
+                </small>
+
+              </div>
+
+              <div className="d-flex justify-content-between gap-3 border-bottom py-3">
+
+                <small className="text-muted">
+                  Market data age
+                </small>
+
+                <small className="fw-semibold">
                   {Number.isFinite(stock.dataAgeDays)
                     ? `${stock.dataAgeDays} calendar days`
-                    : "Unavailable"}
-                </p>
+                    : "—"}
+                </small>
 
-                <p className="dashboard-card-subtitle mb-0">
-                  <strong>Prediction generated:</strong>{" "}
+              </div>
 
+              <div className="d-flex justify-content-between gap-3 border-bottom py-3">
+
+                <small className="text-muted">
+                  Forecast generated
+                </small>
+
+                <small className="text-end">
                   {formatDateTime(
                     stock.generatedAt || generatedAt
                   )}
-                </p>
+                </small>
+
+              </div>
+
+              <div className="d-flex justify-content-between gap-3 py-3">
+
+                <small className="text-muted">
+                  Data status
+                </small>
+
+                <small className="fw-semibold">
+                  Historical snapshot
+                </small>
+
+              </div>
+
+              <div className="paper-trading-banner mt-3">
+
+                <i
+                  className="fa-solid fa-circle-info me-2"
+                  aria-hidden="true"
+                />
+
+                AI forecasts use completed historical
+                market sessions, not live executable
+                market prices.
 
               </div>
 
             </section>
+
           </div>
 
-          {/* AI forecast component */}
+          {/* TradeX Intelligence prediction card */}
 
           <div className="col-lg-7">
 
@@ -335,43 +451,66 @@ function Predictions() {
         </div>
       )}
 
-      {/* Model version */}
+      {/* Historical holdout performance */}
 
-      {!loading && !error && modelVersion && (
-        <div
-          className="dashboard-card-subtitle mb-4"
-          style={{ overflowWrap: "anywhere" }}
-        >
+      <div className="mb-4">
+
+        <ModelPerformance
+          models={models}
+          loading={modelsLoading}
+          error={modelsError || modelsRefreshError}
+          onRetry={refresh}
+        />
+
+      </div>
+
+      {/* Actual stored forecast performance */}
+
+      <div className="mb-4">
+
+        <ForecastPerformance />
+
+      </div>
+
+      {/* Persistent prediction history */}
+
+      <div className="mb-4">
+
+        <PredictionHistory />
+
+      </div>
+
+      {/* Page footer */}
+
+      <div className="text-center py-4">
+
+        <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
+
           <i
-            className="fa-solid fa-brain me-2"
+            className="fa-solid fa-diamond"
+            style={{
+              color: "#C69C75",
+              fontSize: "20px",
+            }}
             aria-hidden="true"
           />
 
-          Model version: {modelVersion}
+          <strong>
+            Powered by {AI_BRANDING.name}
+          </strong>
+
         </div>
-      )}
 
-      {/* Model performance */}
-
-      <ModelPerformance
-        models={models}
-        loading={modelsLoading}
-        error={modelsError}
-        onRetry={refresh}
-      />
-      <ForecastPerformance />
-
-      {/* Latest forecast records */}
-
-      <PredictionHistory/>
-       
-      {/* API disclaimer */}
-
-      {!loading && !error && disclaimer && (
-        <p className="dashboard-card-subtitle mt-4 mb-0">
-          {disclaimer}
+        <p className="small text-muted mb-2">
+          {AI_BRANDING.tagline}
         </p>
-      )}
+
+        <p className="small text-muted mb-0">
+          {disclaimer ||
+            "AI forecasts are experimental estimates and do not guarantee future market performance."}
+        </p>
+
+      </div>
 
     </DashboardLayout>
   );
