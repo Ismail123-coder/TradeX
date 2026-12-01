@@ -8,7 +8,32 @@ const SUPPORTED_STOCKS = [
   "ITC",
 ];
 
-// Validate calendar dates in YYYY-MM-DD format
+const SUPPORTED_HORIZONS = [1, 5];
+
+const DIRECTIONS = ["UP", "NON-UP"];
+
+const EVALUATION_STATUSES = [
+  "NOT_EVALUATED",
+  "EVALUATED",
+  "UNVERIFIABLE",
+];
+
+const FORECAST_TIMINGS = [
+  "PROSPECTIVE",
+  "RETROSPECTIVE",
+  "UNKNOWN",
+];
+
+// Validation helpers
+
+const isFiniteNumber = (value) =>
+  Number.isFinite(value);
+
+const isPositiveNumber = (value) =>
+  Number.isFinite(value) && value > 0;
+
+const isNonNegativeNumber = (value) =>
+  Number.isFinite(value) && value >= 0;
 
 const isValidMarketDate = (value) => {
   if (
@@ -18,7 +43,9 @@ const isValidMarketDate = (value) => {
     return false;
   }
 
-  const date = new Date(`${value}T00:00:00.000Z`);
+  const date = new Date(
+    `${value}T00:00:00.000Z`
+  );
 
   return (
     !Number.isNaN(date.getTime()) &&
@@ -26,15 +53,98 @@ const isValidMarketDate = (value) => {
   );
 };
 
+// Outcome evaluation schema
+
+const evaluationSchema = new mongoose.Schema(
+  {
+    firstSessionDate: {
+      type: String,
+      validate: isValidMarketDate,
+    },
+
+    firstSessionOpenAt: {
+      type: Date,
+    },
+
+    targetDate: {
+      type: String,
+      validate: isValidMarketDate,
+    },
+
+    actualClose: {
+      type: Number,
+      validate: isPositiveNumber,
+    },
+
+    referenceAdjustedClose: {
+      type: Number,
+      validate: isPositiveNumber,
+    },
+
+    targetAdjustedClose: {
+      type: Number,
+      validate: isPositiveNumber,
+    },
+
+    actualReturnPct: {
+      type: Number,
+      validate: isFiniteNumber,
+    },
+
+    actualDirection: {
+      type: String,
+      enum: DIRECTIONS,
+    },
+
+    directionCorrect: {
+      type: Boolean,
+    },
+
+    absoluteErrorPctPoints: {
+      type: Number,
+      validate: isNonNegativeNumber,
+    },
+
+    forecastTiming: {
+      type: String,
+      enum: FORECAST_TIMINGS,
+      default: "UNKNOWN",
+    },
+
+    source: {
+      type: String,
+      trim: true,
+    },
+
+    dataRetrievedAt: {
+      type: Date,
+    },
+
+    evaluatedAt: {
+      type: Date,
+      required: true,
+    },
+
+    reason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+// Main prediction schema
+
 const predictionSchema = new mongoose.Schema(
   {
-    // Stock identification
-
     symbol: {
       type: String,
       required: true,
-      trim: true,
       uppercase: true,
+      trim: true,
       enum: SUPPORTED_STOCKS,
       immutable: true,
     },
@@ -50,7 +160,6 @@ const predictionSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: ["NSE"],
-      default: "NSE",
       immutable: true,
     },
 
@@ -58,32 +167,21 @@ const predictionSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: ["INR"],
-      default: "INR",
       immutable: true,
     },
-
-    // Market reference date
 
     asOfDate: {
       type: String,
       required: true,
+      validate: isValidMarketDate,
       immutable: true,
-
-      validate: {
-        validator: isValidMarketDate,
-        message: "Invalid market reference date.",
-      },
     },
-
-    // Actual forecast generation timestamp
 
     generatedAt: {
       type: Date,
       required: true,
       immutable: true,
     },
-
-    // Trained model version
 
     modelVersion: {
       type: String,
@@ -92,87 +190,54 @@ const predictionSchema = new mongoose.Schema(
       immutable: true,
     },
 
-    // Prediction horizon in trading days
-
     horizon: {
       type: Number,
       required: true,
-      enum: [1, 5],
+      enum: SUPPORTED_HORIZONS,
       immutable: true,
     },
-
-    // Historical reference closing price
 
     referencePrice: {
       type: Number,
       required: true,
+      validate: isPositiveNumber,
       immutable: true,
-
-      validate: {
-        validator: (value) =>
-          Number.isFinite(value) && value > 0,
-
-        message: "Invalid reference closing price.",
-      },
     },
-
-    // Model-implied future price
 
     predictedPrice: {
       type: Number,
       default: null,
+      validate: (value) =>
+        value === null || isPositiveNumber(value),
       immutable: true,
-
-      validate: {
-        validator: (value) =>
-          value === null ||
-          (Number.isFinite(value) && value > 0),
-
-        message: "Invalid predicted price.",
-      },
     },
-
-    // Predicted adjusted return in percentage
 
     predictedReturnPct: {
       type: Number,
       required: true,
+      validate: isFiniteNumber,
       immutable: true,
-
-      validate: {
-        validator: Number.isFinite,
-        message: "Invalid predicted return.",
-      },
     },
-
-    // Classification model output
 
     direction: {
       type: String,
       required: true,
-      enum: ["UP", "NON-UP"],
+      enum: DIRECTIONS,
       immutable: true,
     },
-
-    // Estimated probability of positive return
 
     probabilityUpPct: {
       type: Number,
       default: null,
-      min: 0,
-      max: 100,
+      validate: (value) =>
+        value === null ||
+        (
+          Number.isFinite(value) &&
+          value >= 0 &&
+          value <= 100
+        ),
       immutable: true,
-
-      validate: {
-        validator: (value) =>
-          value === null ||
-          Number.isFinite(value),
-
-        message: "Invalid direction probability.",
-      },
     },
-
-    // Return forecasting model
 
     returnModel: {
       type: String,
@@ -181,8 +246,6 @@ const predictionSchema = new mongoose.Schema(
       immutable: true,
     },
 
-    // Direction forecasting model
-
     directionModel: {
       type: String,
       required: true,
@@ -190,40 +253,208 @@ const predictionSchema = new mongoose.Schema(
       immutable: true,
     },
 
-    // Historical data source
-
     dataStatus: {
       type: String,
       required: true,
       enum: ["historical_snapshot"],
-      default: "historical_snapshot",
       immutable: true,
     },
 
-    // Actual outcome evaluation
+    // Outcome evaluation status
 
     evaluationStatus: {
       type: String,
-      enum: [
-        "NOT_EVALUATED",
-        "EVALUATED",
-        "UNVERIFIABLE",
-      ],
+      enum: EVALUATION_STATUSES,
       default: "NOT_EVALUATED",
+      required: true,
+    },
+
+    // Actual market outcome
+
+    evaluation: {
+      type: evaluationSchema,
+      default: null,
     },
   },
-
   {
     timestamps: true,
-
-    collection: "predictions",
-
     versionKey: false,
+    collection: "predictions",
   }
 );
 
-// Prevent duplicate forecasts for the same
-// stock, market session, horizon and model version
+// Validate evaluation consistency
+
+predictionSchema.pre("validate", function () {
+  const evaluation = this.evaluation;
+
+  // Pending predictions must not contain outcomes
+
+  if (this.evaluationStatus === "NOT_EVALUATED") {
+    if (evaluation !== null && evaluation !== undefined) {
+      this.invalidate(
+        "evaluation",
+        "Pending predictions cannot contain evaluation results."
+      );
+    }
+
+    return;
+  }
+
+  // Completed evaluations must contain details
+
+  if (!evaluation) {
+    this.invalidate(
+      "evaluation",
+      "Evaluation details are required."
+    );
+
+    return;
+  }
+
+  // Unverifiable forecasts must contain a reason
+
+  if (this.evaluationStatus === "UNVERIFIABLE") {
+    if (!evaluation.reason?.trim()) {
+      this.invalidate(
+        "evaluation.reason",
+        "Reason is required for unverifiable forecasts."
+      );
+    }
+
+    return;
+  }
+
+  // Validate successfully evaluated forecasts
+
+  if (this.evaluationStatus === "EVALUATED") {
+    const requiredFields = [
+      "firstSessionDate",
+      "firstSessionOpenAt",
+      "targetDate",
+      "actualClose",
+      "referenceAdjustedClose",
+      "targetAdjustedClose",
+      "actualReturnPct",
+      "actualDirection",
+      "directionCorrect",
+      "absoluteErrorPctPoints",
+      "source",
+      "dataRetrievedAt",
+      "evaluatedAt",
+    ];
+
+    for (const field of requiredFields) {
+      const value = evaluation[field];
+
+      if (
+        value === null ||
+        value === undefined ||
+        value === ""
+      ) {
+        this.invalidate(
+          `evaluation.${field}`,
+          `${field} is required for evaluated forecasts.`
+        );
+      }
+    }
+
+    // Validate trading session sequence
+
+    if (
+      evaluation.firstSessionDate &&
+      evaluation.firstSessionDate <= this.asOfDate
+    ) {
+      this.invalidate(
+        "evaluation.firstSessionDate",
+        "First session must be after reference date."
+      );
+    }
+
+    if (
+      evaluation.targetDate &&
+      evaluation.firstSessionDate
+    ) {
+      const invalidTarget =
+        this.horizon === 1
+          ? evaluation.targetDate !==
+            evaluation.firstSessionDate
+          : evaluation.targetDate <=
+            evaluation.firstSessionDate;
+
+      if (invalidTarget) {
+        this.invalidate(
+          "evaluation.targetDate",
+          "Invalid target trading session."
+        );
+      }
+    }
+
+    // Check direction correctness
+
+    if (
+      Number.isFinite(evaluation.actualReturnPct) &&
+      evaluation.actualDirection
+    ) {
+      const expectedDirection =
+        evaluation.actualReturnPct > 0
+          ? "UP"
+          : "NON-UP";
+
+      if (
+        evaluation.actualDirection !==
+        expectedDirection
+      ) {
+        this.invalidate(
+          "evaluation.actualDirection",
+          "Actual direction does not match actual return."
+        );
+      }
+
+      const expectedCorrectness =
+        this.direction === evaluation.actualDirection;
+
+      if (
+        evaluation.directionCorrect !==
+        expectedCorrectness
+      ) {
+        this.invalidate(
+          "evaluation.directionCorrect",
+          "Direction correctness is inconsistent."
+        );
+      }
+    }
+
+    // Validate forecast timing
+
+    if (
+      evaluation.firstSessionOpenAt &&
+      this.generatedAt &&
+      this.createdAt
+    ) {
+      const prospective =
+        this.generatedAt <
+          evaluation.firstSessionOpenAt &&
+        this.createdAt <
+          evaluation.firstSessionOpenAt;
+
+      const expectedTiming = prospective
+        ? "PROSPECTIVE"
+        : "RETROSPECTIVE";
+
+      if (
+        evaluation.forecastTiming !== expectedTiming
+      ) {
+        this.invalidate(
+          "evaluation.forecastTiming",
+          "Forecast timing does not match saved timestamps."
+        );
+      }
+    }
+  }
+});
+
+// Prevent duplicate forecasts
 
 predictionSchema.index(
   {
@@ -239,7 +470,7 @@ predictionSchema.index(
   }
 );
 
-// Retrieve recent prediction history
+// Prediction history queries
 
 predictionSchema.index({
   asOfDate: -1,
@@ -247,14 +478,12 @@ predictionSchema.index({
   horizon: 1,
 });
 
-// Retrieve prediction history for a specific stock
-
 predictionSchema.index({
   symbol: 1,
   asOfDate: -1,
 });
 
-// Retrieve records requiring outcome evaluation
+// Pending evaluation queries
 
 predictionSchema.index({
   evaluationStatus: 1,
