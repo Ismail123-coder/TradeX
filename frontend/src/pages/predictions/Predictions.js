@@ -6,6 +6,7 @@ import ModelPerformance from "./ModelPerformance";
 import PredictionHistory from "./PredictionHistory";
 
 import usePredictions from "../../hooks/usePredictions";
+import ForecastPerformance from "./ForecastPerformance";
 
 const formatCurrency = (value) => {
   if (!Number.isFinite(value)) {
@@ -358,16 +359,12 @@ function Predictions() {
         error={modelsError}
         onRetry={refresh}
       />
+      <ForecastPerformance />
 
       {/* Latest forecast records */}
 
-      <PredictionHistory
-        predictions={predictions}
-        loading={loading}
-        error={error}
-        onRetry={refresh}
-      />
-
+      <PredictionHistory/>
+       
       {/* API disclaimer */}
 
       {!loading && !error && disclaimer && (

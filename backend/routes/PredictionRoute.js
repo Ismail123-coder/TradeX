@@ -2,9 +2,7 @@ const express = require("express");
 
 const { rateLimit } = require("express-rate-limit");
 
-const requireAuth = require(
-  "../middleware/AuthMiddleware"
-);
+const requireAuth = require("../middleware/AuthMiddleware");
 
 const {
   GetMLHealth,
@@ -14,19 +12,19 @@ const {
   GetPredictionHistory,
 } = require("../controllers/PredictionController");
 
+const {
+  GetForecastPerformance,
+} = require("../controllers/ForecastPerformanceController");
+
 const router = express.Router();
 
-// Prediction API rate limiter
+// Rate limiter
 
 const predictionLimiter = rateLimit({
   windowMs: 60 * 1000,
-
   max: 30,
-
   standardHeaders: true,
-
   legacyHeaders: false,
-
   message: {
     success: false,
     message:
@@ -34,36 +32,32 @@ const predictionLimiter = rateLimit({
   },
 });
 
-// Disable API response caching
+// Disable response caching
 
 router.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
-// Protect all prediction routes
+// Authentication
 
 router.use(requireAuth);
 
 router.use(predictionLimiter);
 
-// Retrieve latest predictions
+// Static routes
 
 router.get("/", GetAllPredictions);
 
-// ML service health
-
 router.get("/health", GetMLHealth);
-
-// Model performance information
 
 router.get("/models", GetModelInformation);
 
-// Persistent prediction history
-
 router.get("/history", GetPredictionHistory);
 
-// Individual stock prediction
+router.get("/performance", GetForecastPerformance);
+
+// Dynamic route must always remain last
 
 router.get("/:symbol", GetStockPrediction);
 
