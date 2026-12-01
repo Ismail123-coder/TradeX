@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from services.prediction_service import PredictionService, STOCKS
 from services.scheduler_service import PredictionScheduler
+from services.evaluation_route import router as evaluation_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tradex.ml")
@@ -47,7 +48,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-
+app.include_router(evaluation_router)
 DISCLAIMER = (
     "Experimental forecasts based on historical data. "
     "Predicted prices are implied reference prices, "
