@@ -62,3 +62,9 @@ ml-service/reports/final_evaluation/
 # Generated ML model artifacts
 ml-service/models/*.joblib
 ml-service/models/model_metadata.json
+
+# Automatically generated inference datasets
+/data/inference/
+
+# Generated ML datasets
+/ml-service/data/
