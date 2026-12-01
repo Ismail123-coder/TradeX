@@ -31,6 +31,14 @@ const PaperHolding = require("./models/PaperHoldingModel");
 
 const PaperOrder = require("./models/PaperOrderModel");
 
+// Background services
+
+const {
+  startPredictionSync,
+  stopPredictionSync,
+} = require("./services/predictionSyncService");
+
+
 const app = express();
 
 const PORT = process.env.PORT || 3002;
@@ -67,6 +75,7 @@ app.get("/api/health", (req, res) => {
 
 const startServer = async () => {
   try {
+
     if (
       !process.env.SESSION_SECRET ||
       process.env.SESSION_SECRET.length < 32
@@ -126,6 +135,7 @@ const startServer = async () => {
     // Authentication security
 
     app.use("/api/auth", (req, res, next) => {
+
       res.set("Cache-Control", "no-store");
 
       if (
@@ -164,13 +174,28 @@ const startServer = async () => {
 
     // Start Express server
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
+
       console.log(
         `Server is listening on port ${PORT}`
       );
+
+      // Start automatic prediction synchronization
+
+      startPredictionSync();
+
+    });
+
+    // Stop scheduling when the HTTP server closes
+
+    server.once("close", () => {
+
+      stopPredictionSync();
+
     });
 
   } catch (error) {
+
     console.error(
       "Server startup failed:",
       error.message
