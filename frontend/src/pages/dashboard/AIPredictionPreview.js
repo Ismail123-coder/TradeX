@@ -1,42 +1,28 @@
 import React, { useState } from "react";
-
 import usePredictions from "../../hooks/usePredictions";
+import AI_BRANDING from "../../config/aiBranding";
 
-const formatCurrency = (value) => {
-  if (!Number.isFinite(value)) return "₹ —";
+// Formatting helpers
 
-  return value.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
-};
+const formatCurrency = (value) =>
+  Number.isFinite(value)
+    ? value.toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+      })
+    : "—";
 
-const formatReturn = (value) => {
-  if (!Number.isFinite(value)) return "Unavailable";
-
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
-};
-
-const formatProbability = (value) => {
-  if (
-    !Number.isFinite(value) ||
-    value < 0 ||
-    value > 100
-  ) {
-    return "Unavailable";
-  }
-
-  return `${value.toFixed(2)}%`;
-};
+const formatPercentage = (value) =>
+  Number.isFinite(value)
+    ? `${value > 0 ? "+" : ""}${value.toFixed(2)}%`
+    : "—";
 
 const formatDateTime = (value) => {
-  if (!value) return "Unavailable";
+  if (!value) return "—";
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "Unavailable";
-  }
+  if (Number.isNaN(date.getTime())) return "—";
 
   return (
     date.toLocaleString("en-IN", {
@@ -47,39 +33,31 @@ const formatDateTime = (value) => {
   );
 };
 
+const getReturnClass = (value) => {
+  if (!Number.isFinite(value)) return "text-muted";
+  if (value > 0) return "text-success";
+  if (value < 0) return "text-danger";
+
+  return "text-muted";
+};
+
+// Reusable prediction card
+
 function PredictionCard({
   symbol,
-  prediction = null,
+  prediction,
   showDetails = false,
   loading = false,
   refreshing = false,
   error = "",
   refreshError = "",
-  onRefresh,
+  onRetry,
 }) {
   const [horizon, setHorizon] = useState(1);
 
   const forecast = prediction?.forecasts?.find(
     (item) => item.horizon === horizon
   );
-
-  const direction = forecast?.direction;
-
-  const directionClass =
-    direction === "UP"
-      ? "text-success"
-      : direction === "NON-UP"
-      ? "text-danger"
-      : "text-muted";
-
-  const returnClass =
-    !Number.isFinite(forecast?.predictedReturnPct)
-      ? "text-muted"
-      : forecast.predictedReturnPct > 0
-      ? "text-success"
-      : forecast.predictedReturnPct < 0
-      ? "text-danger"
-      : "text-muted";
 
   const probability = forecast?.probabilityUpPct;
 
@@ -88,6 +66,10 @@ function PredictionCard({
     probability >= 0 &&
     probability <= 100;
 
+  const isUp = forecast?.direction === "UP";
+
+  const isNonUp = forecast?.direction === "NON-UP";
+
   const isOldSnapshot =
     Number.isFinite(prediction?.dataAgeDays) &&
     prediction.dataAgeDays >= 4;
@@ -95,113 +77,129 @@ function PredictionCard({
   return (
     <section className="dashboard-card ai-preview">
 
-      <div className="d-flex justify-content-between align-items-center">
+      {/* TradeX Intelligence branding */}
 
-        <h3 className="dashboard-card-heading">
-          AI market outlook
-        </h3>
+      <div className="d-flex align-items-center gap-3 mb-3">
 
-        <i
-          className="fa-solid fa-wand-magic-sparkles"
-          aria-hidden="true"
-        />
-
-      </div>
-
-      <span className="ai-disclaimer">
-        ESTIMATE · NOT ADVICE
-      </span>
-
-      <p className="dashboard-card-subtitle mt-3">
-        {symbol} · {horizon} trading{" "}
-        {horizon === 1 ? "day" : "days"}
-      </p>
-
-      {/* Horizon selection */}
-
-      <div className="ai-horizon">
-        {[1, 5].map((day) => (
-          <button
-            key={day}
-            type="button"
-            className={horizon === day ? "active" : ""}
-            onClick={() => setHorizon(day)}
-            aria-pressed={horizon === day}
-          >
-            {day} {day === 1 ? "Day" : "Days"}
-          </button>
-        ))}
-      </div>
-
-      {/* Background refresh */}
-
-      {refreshing && (
-        <p className="dashboard-card-subtitle small">
+        <div
+          className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+          style={{
+            width: "48px",
+            height: "48px",
+            backgroundColor: "#252b26",
+            color: "#ffffff",
+          }}
+        >
           <i
-            className="fa-solid fa-rotate me-2"
+            className="fa-solid fa-brain fs-4"
             aria-hidden="true"
           />
+        </div>
 
-          Checking for updated forecasts...
-        </p>
-      )}
+        <div className="flex-grow-1">
+          <h3 className="dashboard-card-heading mb-1">
+            {AI_BRANDING.name}
+          </h3>
 
-      {/* Cached prediction warning */}
+          <small className="text-muted">
+            {AI_BRANDING.description}
+          </small>
+        </div>
 
-      {refreshError && (
-        <div className="alert alert-warning small">
-          Refresh failed. Showing the last successfully
-          retrieved forecast.
+        <span className="badge bg-light text-dark border">
+          {AI_BRANDING.shortName} {AI_BRANDING.version}
+        </span>
 
-          {onRefresh && (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-dark d-block mt-2"
-              onClick={onRefresh}
-              disabled={refreshing}
-            >
-              Try again
-            </button>
+      </div>
+
+      {/* Selected stock */}
+
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+        <div>
+          <strong>
+            {prediction?.symbol || symbol}
+          </strong>
+
+          <small className="text-muted ms-2">
+            NSE
+          </small>
+
+          {prediction?.company && (
+            <div className="small text-muted">
+              {prediction.company}
+            </div>
           )}
         </div>
-      )}
 
-      {/* Older snapshot warning */}
+        {onRetry && (
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            disabled={loading || refreshing}
+            onClick={onRetry}
+            aria-label="Refresh AI prediction"
+          >
+            <i
+              className="fa-solid fa-rotate me-1"
+              aria-hidden="true"
+            />
 
-      {isOldSnapshot && (
-        <p className="small text-warning-emphasis">
-          Market data is {prediction.dataAgeDays} calendar
-          days old. Check the reference date.
-        </p>
-      )}
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        )}
 
-      {/* Initial loading */}
+      </div>
 
-      {loading && (
-        <div className="py-4 text-center" role="status">
+      {/* Forecast horizon selection */}
+
+      <div className="ai-horizon d-flex gap-2 mb-3">
+
+        {[1, 5].map((value) => (
+          <button
+            key={value}
+            type="button"
+            className={
+              horizon === value
+                ? "btn btn-dark btn-sm flex-fill"
+                : "btn btn-outline-secondary btn-sm flex-fill"
+            }
+            aria-pressed={horizon === value}
+            onClick={() => setHorizon(value)}
+          >
+            {value === 1 ? "1 Day" : "5 Days"}
+          </button>
+        ))}
+
+      </div>
+
+      {/* Loading state */}
+
+      {loading && !prediction && (
+        <div className="text-center py-4">
 
           <div
             className="spinner-border spinner-border-sm me-2"
             aria-hidden="true"
           />
 
-          Loading AI forecast...
+          Generating forecast...
 
         </div>
       )}
 
       {/* Initial error */}
 
-      {!loading && error && (
-        <div className="alert alert-warning mt-3 mb-3">
+      {!loading && error && !prediction && (
+        <div className="alert alert-danger small">
 
           {error}
 
-          {onRefresh && (
+          {onRetry && (
             <button
               type="button"
-              className="btn btn-sm btn-outline-dark d-block mt-2"
-              onClick={onRefresh}
+              className="btn btn-outline-danger btn-sm d-block mt-2"
+              onClick={onRetry}
             >
               Try again
             </button>
@@ -210,192 +208,279 @@ function PredictionCard({
         </div>
       )}
 
-      {/* Unavailable prediction */}
+      {/* Background refresh failure */}
+
+      {prediction && refreshError && (
+        <div className="alert alert-warning small">
+          Forecast refresh failed. Showing the last
+          successfully retrieved prediction.
+        </div>
+      )}
+
+      {/* Old market data warning */}
+
+      {prediction && isOldSnapshot && (
+        <div className="alert alert-warning small">
+          This forecast uses an older market snapshot.
+          Reference data is {prediction.dataAgeDays}{" "}
+          calendar days old.
+        </div>
+      )}
+
+      {/* Missing prediction */}
 
       {!loading && !error && !forecast && (
-        <div className="py-3">
+        <div className="text-center py-4">
 
-          <p className="dashboard-card-subtitle">
-            Prediction is currently unavailable for
-            this stock.
+          <i
+            className="fa-solid fa-chart-line fa-2x text-muted mb-3"
+            aria-hidden="true"
+          />
+
+          <p className="text-muted mb-0">
+            AI forecast is currently unavailable
+            for {symbol}.
           </p>
-
-          <h3 className="ai-price">₹ —</h3>
 
         </div>
       )}
 
-      {/* Actual forecast */}
+      {/* Actual AI prediction */}
 
-      {!loading && !error && forecast && (
+      {forecast && (
         <>
 
-          <p className="dashboard-card-subtitle mb-1">
-            Implied predicted price
-          </p>
+          {/* Estimated reference price */}
 
-          <h3 className="ai-price">
+          <small className="text-muted">
+            Estimated reference price
+          </small>
+
+          <h2 className="ai-price mt-1 mb-2">
             {formatCurrency(forecast.predictedPrice)}
-          </h3>
+          </h2>
 
-          <p className="dashboard-card-subtitle">
-            Likely direction:{" "}
-
-            <strong className={directionClass}>
-              {direction === "UP"
-                ? "UP"
-                : direction === "NON-UP"
-                ? "NON-UP"
-                : "Unavailable"}
-            </strong>
+          <p className="small text-muted mb-3">
+            Reference close:{" "}
+            {formatCurrency(prediction.referencePrice)}
           </p>
 
-          <p className="dashboard-card-subtitle">
-            Expected adjusted return:{" "}
+          {/* Forecast metrics */}
 
-            <strong className={returnClass}>
-              {formatReturn(forecast.predictedReturnPct)}
-            </strong>
-          </p>
+          <div className="row g-2 mb-3">
 
-          {/* Detailed information */}
+            <div className="col-6">
+              <div className="border rounded-3 p-3 h-100">
 
-          {showDetails && (
-            <>
+                <small className="text-muted">
+                  Predicted return
+                </small>
 
-              <p className="dashboard-card-subtitle">
-                Reference closing price:{" "}
+                <h5
+                  className={`mt-2 mb-0 ${getReturnClass(
+                    forecast.predictedReturnPct
+                  )}`}
+                >
+                  {formatPercentage(
+                    forecast.predictedReturnPct
+                  )}
+                </h5>
 
-                <strong>
-                  {formatCurrency(prediction.referencePrice)}
-                </strong>
-              </p>
+              </div>
+            </div>
 
-              <p className="dashboard-card-subtitle mb-2">
-                Estimated UP probability:{" "}
+            <div className="col-6">
+              <div className="border rounded-3 p-3 h-100">
 
-                <strong>
-                  {formatProbability(probability)}
-                </strong>
-              </p>
+                <small className="text-muted">
+                  Predicted direction
+                </small>
 
-              {hasProbability && (
-                <>
-
-                  <div
-                    className="progress mb-2"
-                    style={{ height: "6px" }}
-                  >
-                    <div
-                      className="progress-bar bg-dark"
-                      role="progressbar"
-                      aria-label="Estimated UP probability"
-                      aria-valuenow={probability}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      style={{
-                        width: `${probability}%`,
-                      }}
+                <h5
+                  className={`mt-2 mb-0 ${
+                    isUp
+                      ? "text-success"
+                      : isNonUp
+                      ? "text-danger"
+                      : "text-muted"
+                  }`}
+                >
+                  {isUp && (
+                    <i
+                      className="fa-solid fa-arrow-trend-up me-2"
+                      aria-hidden="true"
                     />
-                  </div>
+                  )}
 
-                  <p className="dashboard-card-subtitle">
-                    Probability may be uncalibrated.
-                    It is not a model accuracy score.
-                  </p>
+                  {isNonUp && (
+                    <i
+                      className="fa-solid fa-arrow-right me-2"
+                      aria-hidden="true"
+                    />
+                  )}
 
-                </>
-              )}
+                  {isUp
+                    ? "UP"
+                    : isNonUp
+                    ? "NON-UP"
+                    : "Unavailable"}
 
-              <p className="dashboard-card-subtitle">
-                Return model:{" "}
+                </h5>
 
-                <strong>
-                  {forecast.returnModel || "Unavailable"}
-                </strong>
-              </p>
-
-              <p className="dashboard-card-subtitle">
-                Direction model:{" "}
-
-                <strong>
-                  {forecast.directionModel || "Unavailable"}
-                </strong>
-              </p>
-
-            </>
-          )}
-
-          {/* Market data information */}
-
-          <div className="border-top pt-3 mt-3">
-
-            <p className="dashboard-card-subtitle mb-2">
-              Market data date:{" "}
-
-              <strong>
-                {prediction.asOfDate || "Unavailable"}
-              </strong>
-            </p>
-
-            <p className="dashboard-card-subtitle mb-2">
-              Data status: Historical snapshot · Not live
-            </p>
-
-            {Number.isFinite(prediction.dataAgeDays) && (
-              <p className="dashboard-card-subtitle mb-2">
-                Data age: {prediction.dataAgeDays} calendar days
-              </p>
-            )}
-
-            <p className="dashboard-card-subtitle mb-2">
-              Forecast generated:{" "}
-              {formatDateTime(prediction.generatedAt)}
-            </p>
+              </div>
+            </div>
 
           </div>
 
-          {showDetails && onRefresh && (
-            <button
-              type="button"
-              className="btn btn-dark w-100 mb-3 mt-2"
-              onClick={onRefresh}
-              disabled={refreshing}
-            >
-              {refreshing
-                ? "Refreshing..."
-                : "Refresh prediction"}
-            </button>
-          )}
+          {/* Estimated probability */}
+
+          <div className="mb-3">
+
+            <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+
+              <small className="text-muted">
+                Probability of upward movement
+              </small>
+
+              <strong>
+                {hasProbability
+                  ? `${probability.toFixed(2)}%`
+                  : "—"}
+              </strong>
+
+            </div>
+
+            {hasProbability && (
+              <>
+
+                <div
+                  className="progress"
+                  style={{ height: "7px" }}
+                  role="progressbar"
+                  aria-label="Estimated upward movement probability"
+                  aria-valuenow={probability}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="progress-bar"
+                    style={{
+                      width: `${probability}%`,
+                      backgroundColor: "#43866a",
+                    }}
+                  />
+                </div>
+
+                <small className="text-muted d-block mt-2">
+                  Model-estimated probability; may be
+                  uncalibrated.
+                </small>
+
+              </>
+            )}
+
+            {!hasProbability && (
+              <small className="text-muted">
+                Probability estimate unavailable.
+              </small>
+            )}
+
+          </div>
+
+          {/* Forecast data information */}
+
+          <div className="border-top pt-3">
+
+            <div className="d-flex justify-content-between gap-2 mb-2">
+              <small className="text-muted">
+                Market reference date
+              </small>
+
+              <small>
+                {prediction.asOfDate || "—"}
+              </small>
+            </div>
+
+            <div className="d-flex justify-content-between gap-2">
+              <small className="text-muted">
+                Forecast generated
+              </small>
+
+              <small className="text-end">
+                {formatDateTime(prediction.generatedAt)}
+              </small>
+            </div>
+
+            {showDetails && (
+              <>
+
+                <div className="d-flex justify-content-between gap-2 mt-2">
+                  <small className="text-muted">
+                    Forecast horizon
+                  </small>
+
+                  <small>
+                    {horizon} trading{" "}
+                    {horizon === 1 ? "day" : "days"}
+                  </small>
+                </div>
+
+                <div className="d-flex justify-content-between gap-2 mt-2">
+                  <small className="text-muted">
+                    Market data age
+                  </small>
+
+                  <small>
+                    {Number.isFinite(prediction.dataAgeDays)
+                      ? `${prediction.dataAgeDays} calendar days`
+                      : "—"}
+                  </small>
+                </div>
+
+                <div className="d-flex justify-content-between gap-2 mt-2">
+                  <small className="text-muted">
+                    Data status
+                  </small>
+
+                  <small>
+                    Historical snapshot
+                  </small>
+                </div>
+
+              </>
+            )}
+
+          </div>
 
         </>
       )}
 
-      <hr />
+      {/* AI branding footer */}
 
-      <p className="dashboard-card-subtitle mb-2">
-        Model: {forecast?.returnModel || "Unavailable"}
-      </p>
+      <div className="border-top mt-3 pt-3">
 
-      {showDetails && prediction?.modelVersion && (
-        <p
-          className="dashboard-card-subtitle mb-2"
-          style={{ overflowWrap: "anywhere" }}
-        >
-          Version: {prediction.modelVersion}
+        <small className="d-block fw-semibold">
+          {AI_BRANDING.tagline}
+        </small>
+
+        <small className="text-muted d-block mt-1">
+          Powered by {AI_BRANDING.name}
+        </small>
+
+        <p className="ai-disclaimer small text-muted mt-2 mb-0">
+          Experimental forecasts based on historical
+          market data. Estimated prices are not guaranteed
+          executable prices. For educational and paper
+          trading purposes only.
         </p>
-      )}
 
-      <p className="dashboard-card-subtitle mb-0">
-        AI forecasts are estimates, not guaranteed returns.
-        Implied prices are not guaranteed executable prices.
-      </p>
+      </div>
 
     </section>
   );
 }
 
-// Independent preview for Dashboard and Stock Details
+// Connected prediction card for Dashboard and Stock Details
 
 function ConnectedPredictionPreview({
   symbol,
@@ -410,21 +495,20 @@ function ConnectedPredictionPreview({
     refresh,
   } = usePredictions();
 
-  const prediction =
-    predictions.find(
-      (item) => item.symbol === symbol
-    ) || null;
+  const selectedPrediction = predictions?.find(
+    (item) => item.symbol === symbol
+  );
 
   return (
     <PredictionCard
       symbol={symbol}
-      prediction={prediction}
+      prediction={selectedPrediction}
       showDetails={showDetails}
       loading={loading}
       refreshing={refreshing}
       error={error}
       refreshError={refreshError}
-      onRefresh={refresh}
+      onRetry={refresh}
     />
   );
 }
@@ -436,23 +520,25 @@ function AIPredictionPreview({
   prediction,
   showDetails = false,
 }) {
+  const normalizedSymbol = symbol.trim().toUpperCase();
+
+  // Reuse prediction supplied by the parent page
+
   if (prediction !== undefined) {
     return (
       <PredictionCard
-        symbol={symbol}
-        prediction={
-          prediction?.symbol === symbol
-            ? prediction
-            : null
-        }
+        symbol={normalizedSymbol}
+        prediction={prediction}
         showDetails={showDetails}
       />
     );
   }
 
+  // Otherwise retrieve predictions independently
+
   return (
     <ConnectedPredictionPreview
-      symbol={symbol}
+      symbol={normalizedSymbol}
       showDetails={showDetails}
     />
   );
