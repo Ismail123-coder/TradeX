@@ -31,12 +31,19 @@ const PaperHolding = require("./models/PaperHoldingModel");
 
 const PaperOrder = require("./models/PaperOrderModel");
 
-// Background services
+// Prediction synchronization service
 
 const {
   startPredictionSync,
   stopPredictionSync,
 } = require("./services/predictionSyncService");
+
+// Forecast evaluation scheduler
+
+const {
+  startPredictionEvaluation,
+  stopPredictionEvaluation,
+} = require("./services/predictionEvaluationScheduler");
 
 
 const app = express();
@@ -62,7 +69,7 @@ app.get("/", (req, res) => {
   res.send("TradeX Backend is running");
 });
 
-// Health check
+// Backend health check
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -75,6 +82,8 @@ app.get("/api/health", (req, res) => {
 
 const startServer = async () => {
   try {
+
+    // Validate session secret
 
     if (
       !process.env.SESSION_SECRET ||
@@ -180,17 +189,23 @@ const startServer = async () => {
         `Server is listening on port ${PORT}`
       );
 
-      // Start automatic prediction synchronization
+      // Start prediction storage synchronization
 
       startPredictionSync();
 
+      // Start automatic forecast evaluation
+
+      startPredictionEvaluation();
+
     });
 
-    // Stop scheduling when the HTTP server closes
+    // Stop background schedulers when server closes
 
     server.once("close", () => {
 
       stopPredictionSync();
+
+      stopPredictionEvaluation();
 
     });
 
