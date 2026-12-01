@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import AI_BRANDING from "../../config/aiBranding";
 
 const REFRESH_INTERVAL = 5 * 60 * 1000;
 
@@ -39,7 +40,7 @@ const getGroupKey = (group) =>
 function PerformanceMetric({ label, value }) {
   return (
     <div className="col-xl-3 col-md-6">
-      <div className="border rounded p-3 h-100">
+      <div className="border rounded-3 p-3 h-100">
 
         <small className="text-muted">
           {label}
@@ -60,23 +61,16 @@ function ForecastPerformance() {
   const navigate = useNavigate();
 
   const [data, setData] = useState(null);
-
   const [pending, setPending] = useState(true);
-
   const [error, setError] = useState("");
-
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedKey, setSelectedKey] = useState("");
 
-  const [selectedKey, setSelectedKey] =
-    useState("");
-
-  // Retrieve actual forecast performance
+  // Retrieve forecast performance
 
   useEffect(() => {
     let active = true;
-
     let sessionExpired = false;
-
     let timer = null;
 
     const controller = new AbortController();
@@ -108,7 +102,6 @@ function ForecastPerformance() {
         }
 
         setData(response);
-
         setError("");
 
       } catch (error) {
@@ -161,7 +154,24 @@ function ForecastPerformance() {
 
   const summary = data?.summary;
 
-  // Keep selected group when possible
+  // Preserve separate model versions internally
+
+  const modelVersions = [
+    ...new Set(
+      groups.map((group) => group.modelVersion)
+    ),
+  ].sort();
+
+  // Display branded group names instead of
+  // technical model version identifiers
+
+  const getDisplayGroup = (modelVersion) => {
+    const index = modelVersions.indexOf(modelVersion);
+
+    return index >= 0
+      ? `${AI_BRANDING.shortName} Group ${index + 1}`
+      : `${AI_BRANDING.shortName} Group`;
+  };
 
   const selectedGroup =
     groups.find(
@@ -172,6 +182,8 @@ function ForecastPerformance() {
 
   const metrics = selectedGroup?.metrics;
 
+  // Manual refresh
+
   const refreshPerformance = () => {
     setRefreshKey((previous) => previous + 1);
   };
@@ -179,13 +191,39 @@ function ForecastPerformance() {
   return (
     <section className="dashboard-card">
 
-      {/* Section heading */}
+      {/* TradeX Intelligence branding */}
 
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div className="d-flex align-items-center flex-wrap gap-3 mb-3">
 
-        <h3 className="dashboard-card-heading">
-          Forecast performance
-        </h3>
+        <div
+          className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+          style={{
+            width: "48px",
+            height: "48px",
+            backgroundColor: "#171a20",
+          }}
+        >
+          <i
+            className="fa-solid fa-diamond"
+            style={{
+              fontSize: "26px",
+              color: "#F3C9A5",
+            }}
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className="flex-grow-1">
+
+          <h3 className="dashboard-card-heading mb-1">
+            {AI_BRANDING.shortName} Forecast Performance
+          </h3>
+
+          <small className="text-muted">
+            Actual evaluated forecast outcomes
+          </small>
+
+        </div>
 
         <button
           type="button"
@@ -199,25 +237,29 @@ function ForecastPerformance() {
           />
 
           {pending ? "Refreshing..." : "Refresh"}
+
         </button>
 
       </div>
 
       <p className="dashboard-card-subtitle">
-        Performance calculated from stored and
-        evaluated forecast outcomes.
+        Track the forecasting performance of{" "}
+        {AI_BRANDING.name} using previously saved
+        forecasts and evaluated market outcomes.
       </p>
 
-      {/* Loading */}
+      {/* Loading state */}
 
       {pending && !data && (
         <div className="text-center py-5">
+
           <div
             className="spinner-border spinner-border-sm me-2"
             aria-hidden="true"
           />
 
           Loading forecast performance...
+
         </div>
       )}
 
@@ -245,7 +287,7 @@ function ForecastPerformance() {
         </div>
       )}
 
-      {/* Database summary */}
+      {/* Database forecast summary */}
 
       {summary && (
         <>
@@ -275,16 +317,18 @@ function ForecastPerformance() {
 
           {summary.excludedEvaluated > 0 && (
             <div className="alert alert-warning small">
+
               {summary.excludedEvaluated} evaluated
               records were excluded because their
               evaluation data was inconsistent or invalid.
+
             </div>
           )}
 
         </>
       )}
 
-      {/* No evaluated forecast results */}
+      {/* Empty evaluation state */}
 
       {data && groups.length === 0 && (
         <div className="text-center py-4">
@@ -299,18 +343,20 @@ function ForecastPerformance() {
           </h5>
 
           <p className="text-muted mb-0">
-            Accuracy and prediction error will be
-            calculated when valid forecast outcomes
-            become available.
+            Forecast accuracy and prediction errors
+            will be calculated when valid evaluated
+            outcomes become available.
           </p>
 
         </div>
       )}
 
-      {/* Performance group selection */}
+      {/* Performance analytics */}
 
       {selectedGroup && metrics && (
         <>
+
+          {/* Select performance group */}
 
           <div className="mb-4">
 
@@ -335,36 +381,52 @@ function ForecastPerformance() {
                   key={getGroupKey(group)}
                   value={getGroupKey(group)}
                 >
-                  {group.horizon}D
+                  {group.horizon === 1
+                    ? "1 Day"
+                    : "5 Days"}
+
                   {" | "}
-                  {TIMING_LABELS[group.forecastTiming]}
+
+                  {TIMING_LABELS[group.forecastTiming] ||
+                    "Unknown timing"}
+
                   {" | "}
-                  {group.modelVersion}
+
+                  {getDisplayGroup(group.modelVersion)}
+
                 </option>
               ))}
 
             </select>
 
+            <small className="text-muted d-block mt-2">
+              Performance groups represent separate
+              forecasting model versions.
+            </small>
+
           </div>
 
-          {/* Timing information */}
+          {/* Forecast timing information */}
 
           <div className="paper-trading-banner mb-4">
 
-            {selectedGroup.forecastTiming ===
-            "PROSPECTIVE"
+            <i
+              className="fa-solid fa-circle-info me-2"
+              aria-hidden="true"
+            />
+
+            {selectedGroup.forecastTiming === "PROSPECTIVE"
               ? "Forecasts generated and saved before " +
-                "the first target session opened. " +
+                "the first target trading session opened. " +
                 "Model training provenance is not verified here."
-              : selectedGroup.forecastTiming ===
-                "RETROSPECTIVE"
-              ? "Forecasts generated or saved after " +
-                "the first target session opened."
+              : selectedGroup.forecastTiming === "RETROSPECTIVE"
+              ? "Forecasts generated or saved at or after " +
+                "the first target trading session opened."
               : "Forecast timing could not be established."}
 
           </div>
 
-          {/* Selected performance metrics */}
+          {/* Performance metric cards */}
 
           <div className="row g-3 mb-4">
 
@@ -402,49 +464,65 @@ function ForecastPerformance() {
 
           </div>
 
-          {/* Correct vs incorrect predictions */}
+          {/* Direction prediction progress bar */}
 
-          {metrics.evaluated > 0 && (
-            <div className="mb-4">
+          {metrics.evaluated > 0 &&
+            Number.isFinite(metrics.directionalAccuracyPct) &&
+            metrics.directionalAccuracyPct >= 0 &&
+            metrics.directionalAccuracyPct <= 100 && (
+              <div className="mb-4">
 
-              <div className="d-flex justify-content-between mb-2">
+                <div className="d-flex justify-content-between mb-2">
 
-                <small className="text-success">
-                  Correct: {metrics.correct}
-                </small>
+                  <small className="text-success">
+                    Correct: {metrics.correct}
+                  </small>
 
-                <small className="text-danger">
-                  Incorrect: {metrics.incorrect}
-                </small>
+                  <small className="text-danger">
+                    Incorrect: {metrics.incorrect}
+                  </small>
 
-              </div>
-
-              <div
-                className="progress"
-                style={{ height: "12px" }}
-                aria-label="Direction prediction results"
-              >
+                </div>
 
                 <div
-                  className="progress-bar bg-success"
-                  style={{
-                    width:
-                      `${metrics.directionalAccuracyPct}%`,
-                  }}
-                />
+                  className="progress"
+                  style={{ height: "10px" }}
+                >
 
-                <div
-                  className="progress-bar bg-danger"
-                  style={{
-                    width:
-                      `${100 - metrics.directionalAccuracyPct}%`,
-                  }}
-                />
+                  <div
+                    className="progress-bar bg-success"
+                    role="progressbar"
+                    aria-label="Correct directions"
+                    aria-valuenow={
+                      metrics.directionalAccuracyPct
+                    }
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    style={{
+                      width:
+                        `${metrics.directionalAccuracyPct}%`,
+                    }}
+                  />
+
+                  <div
+                    className="progress-bar bg-danger"
+                    role="progressbar"
+                    aria-label="Incorrect directions"
+                    aria-valuenow={
+                      100 - metrics.directionalAccuracyPct
+                    }
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    style={{
+                      width:
+                        `${100 - metrics.directionalAccuracyPct}%`,
+                    }}
+                  />
+
+                </div>
 
               </div>
-
-            </div>
-          )}
+            )}
 
           {/* Stock-wise performance */}
 
@@ -512,7 +590,7 @@ function ForecastPerformance() {
 
           </div>
 
-          {/* Horizon-wise comparison */}
+          {/* Forecast group comparison */}
 
           <h5 className="mb-3">
             Forecast group comparison
@@ -526,7 +604,7 @@ function ForecastPerformance() {
                 <tr>
                   <th scope="col">Horizon</th>
                   <th scope="col">Timing</th>
-                  <th scope="col">Model version</th>
+                  <th scope="col">TXI Group</th>
                   <th scope="col">Evaluated</th>
                   <th scope="col">Accuracy</th>
                   <th scope="col">MAE</th>
@@ -544,19 +622,16 @@ function ForecastPerformance() {
                     </td>
 
                     <td>
-                      {TIMING_LABELS[group.forecastTiming]}
+                      {TIMING_LABELS[group.forecastTiming] ||
+                        "Unknown timing"}
                     </td>
 
                     <td>
-                      <small>
-                        {group.modelVersion}
-                      </small>
+                      {getDisplayGroup(group.modelVersion)}
                     </td>
 
                     <td>
-                      {formatNumber(
-                        group.metrics.evaluated
-                      )}
+                      {formatNumber(group.metrics.evaluated)}
                     </td>
 
                     <td>
@@ -566,15 +641,11 @@ function ForecastPerformance() {
                     </td>
 
                     <td>
-                      {formatError(
-                        group.metrics.maePctPoints
-                      )}
+                      {formatError(group.metrics.maePctPoints)}
                     </td>
 
                     <td>
-                      {formatError(
-                        group.metrics.rmsePctPoints
-                      )}
+                      {formatError(group.metrics.rmsePctPoints)}
                     </td>
 
                   </tr>
@@ -595,14 +666,14 @@ function ForecastPerformance() {
 
         <p className="dashboard-card-subtitle mb-2">
           Directional accuracy measures correctly
-          predicted directions, not exact price accuracy.
-          MAE and RMSE measure return errors in
-          percentage points.
+          predicted market directions, not exact
+          price accuracy. MAE and RMSE measure
+          return errors in percentage points.
         </p>
 
         <p className="dashboard-card-subtitle mb-2">
-          Forecast horizons, model versions and timing
-          categories are evaluated separately.
+          Forecast horizons, model versions and
+          timing categories are evaluated separately.
           Small samples may not represent reliable
           forecasting performance.
         </p>
@@ -613,6 +684,20 @@ function ForecastPerformance() {
           and intended for educational and paper
           trading purposes only.
         </p>
+
+      </div>
+
+      {/* TradeX Intelligence footer */}
+
+      <div className="border-top mt-3 pt-3">
+
+        <small className="d-block fw-semibold">
+          Powered by {AI_BRANDING.name}
+        </small>
+
+        <small className="text-muted">
+          {AI_BRANDING.tagline}
+        </small>
 
       </div>
 
